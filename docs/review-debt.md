@@ -1,15 +1,27 @@
 # Review debt
 
-Changes merged **without** the independent review that `AGENTS.md` requires, deferred by an
-explicit maintainer waiver for one named pull request.
+Changes merged **without** the independent review that `AGENTS.md` requires.
 
-A waiver defers independent review; it never removes it. An open entry here is an open
+Two paths lead here, and the distinction matters. A maintainer may set the requirement
+aside explicitly, for one named pull request — a waiver. Or a change may simply have been
+merged without a review being requested, which is **not** a waiver at all: `AGENTS.md` is
+explicit that silence, ambiguity, a green CI run, a deadline and a bare "merge it" are not
+waivers to infer. Recording that second case here is the remediation for it, never the
+authorisation.
+
+Either way the requirement is deferred, never removed. An open entry here is an open
 condition in the definition of done: the change is merged, not done. An entry clears only
 when an independent reviewer — a human, or a model family other than the implementer's —
 has actually examined the merged change against its objective and diff. Clearing it means
 recording who reviewed it and when, not deleting the row.
 
-Record the entry in the same session the waived change merges, not afterwards.
+Record the entry in the same session the change merges, not afterwards.
+
+The two entries below break that rule, and are the only ones permitted to. Both were
+merged before this file had ever been filled in, and are recorded retroactively. That
+follows from the requirement having been bypassed rather than waived — there was no moment
+of waiving at which to write the entry. It is not a precedent: an entry written after the
+fact when the requirement *was* consciously set aside is simply late.
 
 ## Open
 
@@ -42,6 +54,20 @@ a defect would be:
   A silent mis-extraction would mis-document code while reporting the contract as green —
   the one failure mode that undermines the rest of the documentation.
 - **`SECURITY.md` claims against the code**, rather than against the prose asserting them.
+- **Where the credential actually lives** once `config.ts` has read it, and what that means
+  for exposure through the shipped bundle.
+- **`notes.ts` / `notebooks.ts`: id encoding in URLs**, and how transport errors propagate
+  to callers. Path segments are interpolated without encoding, safe only for as long as
+  every id originates from the daemon.
+- **Dependencies and the lockfile.** No supply-chain audit runs in CI; `SECURITY.md` says
+  so, which makes it a stated gap rather than an unknown one, but not a reviewed one.
+- **Whether the verifier verifies itself.** `scripts/companion_tool.py` is Python, which is
+  not a supported source kind, so the tool that enforces the documentation contract is not
+  itself under it.
+
+The risk classes in the table above are **authored judgement**, not tool output. The
+`RISK_RULES` in `scripts/companion_tool.py` classify context-manifest entries, not the rows
+of this file; nothing mechanical assigns them here.
 
 The implementer flagged the first and fourth items in the PR body. A review that only
 confirms the author's self-reported concerns has not been an independent review, so those
@@ -55,10 +81,16 @@ that the status transition is recorded consistently across the ADR, the registry
 changelog, and that the registry now routes readers to a superseding ADR rather than
 implying the decision body can be edited.
 
-### Why the debt is bounded
+### How far the debt is bounded
 
-Branch protection on `main` now requires an approval, so no further change can merge
-unreviewed. These two entries are the whole of the debt and it cannot grow.
+Branch protection was enabled on `main` after both merges and requires an approving review.
+That is what stops this list from growing in the ordinary case.
+
+It is not an absolute bound, and this section should not claim one. Whether the rule also
+forbids an administrator from bypassing it is **not recorded here**, and was not verifiable
+from the session that wrote this entry. If bypass is permitted, the bound is a convention
+rather than a mechanism and a further entry remains possible. Check the current rule rather
+than trusting this paragraph.
 
 ## Cleared
 
