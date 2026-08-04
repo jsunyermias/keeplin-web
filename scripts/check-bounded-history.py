@@ -16,7 +16,7 @@ ANCHOR = (
     "Bounded-history anchor: terminal truncation can erase reification history and "
     "enable advisory convergence."
 )
-SURFACES = ("AGENTS.md", "docs/review-stalls.md")
+SURFACES = ("AGENTS.md", ".github/scripts/README.md", "docs/review-stalls.md")
 
 
 def _carries_anchor(path: Path) -> bool:

@@ -11,7 +11,7 @@ REPO = Path(os.environ.get("BOUNDED_HISTORY_REPO", Path(__file__).resolve().pare
 CHECK = Path(
     os.environ.get("BOUNDED_HISTORY_CHECK", REPO / "scripts" / "check-bounded-history.py")
 ).resolve()
-SURFACES = ("AGENTS.md", "docs/review-stalls.md")
+SURFACES = ("AGENTS.md", ".github/scripts/README.md", "docs/review-stalls.md")
 ANCHOR = (
     "Bounded-history anchor: terminal truncation can erase reification history and "
     "enable advisory convergence."
@@ -83,7 +83,7 @@ class BoundedHistoryCheck(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(surface, result.stdout)
 
-    def test_enrolment_remains_the_same_fixed_surfaces(self):
+    def test_enrolment_remains_the_same_fixed_three_surfaces(self):
         (self.root / "CHANGELOG.md").write_text("# no anchor here\n", encoding="utf-8")
         result = run(self.root)
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -98,11 +98,10 @@ class BoundedHistoryCheck(unittest.TestCase):
         self.assertIn("raw enrolment", companion)
         self.assertNotIn("keeps visible", companion)
 
-    def test_enrolment_matches_the_checker_and_the_evaluator_is_not_yet_enrolled(self):
+    def test_enrolment_matches_the_checker_and_covers_the_evaluator(self):
         source = (REPO / "scripts" / "check-bounded-history.py").read_text(encoding="utf-8")
         for surface in SURFACES:
             self.assertIn(f'"{surface}"', source)
-        self.assertNotIn(".github/scripts/README.md", source)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,127 @@
+# `.github/workflows/review-loop-evaluator.yml` — trusted review-loop evaluator
+
+> **This workflow is currently inert in `keeplin-web`.** It is installed but not armed: the
+> `CI_WORKFLOW_ID` repository variable does not exist, so no triggering run is ever accepted, no
+> journal record is ever written and no `Review loop converged` check is ever reported.
+> [ADR 0002](../../docs/adr/0002-adopt-the-keeplin-review-loop.md) records why, and says what
+> must be answered before the variable is created. Everything below describes the behaviour the
+> workflow *would* have once armed. Read it as a specification, not as a description of what is
+> currently gating pull requests here.
+
+## Purpose
+
+This default-branch `workflow_run` workflow is the authoritative evaluator required by
+[keeplin ADR 0008](https://github.com/jsunyermias/keeplin/blob/main/docs/adr/0008-trusted-evaluator-verified-disposal-and-a-bounded-history-claim.md),
+adopted for this repository by [ADR 0002](../../docs/adr/0002-adopt-the-keeplin-review-loop.md).
+It correlates the completed unprivileged CI run to exactly one open pull request and reads all
+pull-request content and evidence through GitHub APIs. Only a completed run whose event is
+`pull_request` counts as a review round; the same CI workflow's `push` runs are ignored.
+
+The repository variable `CI_WORKFLOW_ID` must contain the numeric database ID of this
+repository's `CI` workflow. The evaluator rejects a triggering run or referenced resolution
+check whose API-reported workflow ID differs from that separately configured value; it never
+copies the trigger's asserted identity onto fetched checks. An **absent** variable is not a
+special case in the code: it compares as unequal to every real ID, which is exactly why an
+unset variable leaves the evaluator inert rather than permissive. `.github/workflows/ci.yml.md`
+records the same coupling from the CI side — deleting and recreating `ci.yml` allocates a new
+numeric ID and silently invalidates the variable.
+
+## Trust boundary
+
+There is no checkout and no shell step. The sole action is GitHub's script action pinned to a
+full commit SHA. It fetches `.github/scripts/check-review-loop.js` explicitly from the
+repository's API-reported default branch. Pull-request files, body text, comments, reviews,
+jobs and check runs remain data; none is executed, imported or interpolated into a shell.
+Malformed ledger data fails before evaluation. Comment and review references are annotated with
+the API request's repository and pull-request coordinates, then those coordinates are verified
+again inside the evaluator.
+
+Job and check-run listings are paginated through Octokit's normalized page arrays. An empty page
+is legitimate and contributes no items. A non-array page or a non-object job or check-run item is
+malformed API evidence, so the adapter fails explicitly instead of treating the missing evidence
+as an empty green result. Workflow-run identity lookup failures are represented as unverifiable
+evidence and explicitly fail when the affected check is cited for resolution, rather than
+aborting the adapter with an uncaught exception. A present but malformed trusted-metadata marker
+also fails explicitly; absence alone retains the empty-metadata default.
+The evaluator's journal helper escapes HTML comment delimiters inside serialized record fields
+without changing their decoded values and neutralizes marker text in the appended human-readable
+message, so pull-request data cannot terminate the payload comment or create a second parseable
+marker inside the persisted App comment. This closes the wedge for records written after this
+change. A record written before this change that already contains a raw `-->` in its serialized
+JSON still fails closed; operators must use the terminal-record recovery procedure in
+[`docs/review-stalls.md`](../../docs/review-stalls.md#recovering-a-terminal-malformed-journal-record).
+Its default-branch recovery verifier requires an authentic terminal candidate, continuity with
+the surviving head, no unaccounted frame suffix, chronologically ordered API input with
+authoritative nested App attribution, and a current ledger identical to the digest-bound raw
+pre-projection `ledgerFindings` snapshot before the operator may delete the malformed comment.
+The workflow journals that raw snapshot beside the evaluator's `findings` projection, so recovery
+does not infer a ledger state from lossy projection diagnostics or operator-written replay data.
+Legacy records without the snapshot recover only by direct projection replay; ambiguous inverse
+mapping to advisory is refused. Evaluator-only projection diagnostics are not Markdown ledger
+fields. Each newly appended record also carries a digest-bound `unauthenticatedAnchor` boolean.
+On an empty journal, a missing or invalid genesis authorization sets it to `true` and adds a
+synthetic open, reified `GENESIS` blocker to the evaluation and loop-state hash. Evaluation and
+journaling continue with their real state; only convergence is withheld. Once the existing
+verified-authorization path accepts the genesis directive, the next record carries `false` and
+the blocker closes. Legacy records without the field retain their existing authorized-anchor
+interpretation: omission is read as authenticated. That is correct for genuine legacy records;
+the only guard against a forged omission is the App-identity digest boundary whose limitation ADR
+0011 already concedes. `GENESIS` stays outside `findingIds`, `findings`, and `ledgerFindings`,
+whose strict `F-\d{3,}` and tri-surface consistency contracts are unchanged.
+For an unchanged `resolved` disposition, the recorded authorization reference ID, author and body
+digest remain pinned while the check-run ID and name are read from the current ledger and proved
+again against the current evaluator run.
+
+The job alone receives the exact permission set declared by the workflow. `actions: read` lists
+the triggering run's jobs and verifies workflow-run identities. `checks: write` reads check-run
+evidence and creates the current result check. `contents: read` fetches the evaluator from the
+default branch and the candidate stall record from the pull-request head. `issues: write`
+authorizes the issue-comment API used for the digest-chained journal, while
+`pull-requests: write` is also required because that API call targets a pull request; the latter
+also covers reading pull-request metadata, files and reviews. No other permission is granted.
+`publishEvaluation` owns the journal eligibility decision: `history-unverifiable` and
+`fork-refused` append no journal comment because their history cannot be trusted, but each still
+creates a failing `Review loop converged` check whose summary is the evaluator's actual reason
+before failing the workflow. Every other result must journal unless that workflow run attempt is
+already recorded. Forks deliberately fail closed because the policy refuses partial evidence.
+
+Workflow concurrency is grouped by pull-request number with cancellation disabled and
+`queue: max`, so delivered runs for one pull request cannot append sibling observations from the
+same predecessor and GitHub retains up to 100 pending runs rather than only the newest pending
+run. The queue remains bounded: once those 100 pending slots are full, additional runs are
+canceled, so the journal still cannot claim that every completion is retained under unbounded
+load. Each record carries the originating workflow run ID and attempt. Before appending, the
+evaluator refuses to write a second observation for a run/attempt pair already present in the
+verified journal. The retry still publishes the current success or failure check, and a blocked
+retry calls `core.setFailed`, so idempotency cannot turn a blocked evaluation green.
+
+## Bounded journal claim
+
+The unkeyed digest chain detects accidental corruption and casual editing that does not rebuild
+the chain. It does not authenticate a record against another repository workflow: that workflow
+can use the same App identity, recompute the digests, and manufacture convergence on a history in
+which no finding was ever reified. Deletion is detected only when a surviving descendant names
+the missing predecessor. Terminal truncation is not detected: an actor with repository write
+access can delete the newest record and the evaluator reads the shorter authentic prefix as
+though the missing round never happened. Consequently, protection against reclassifying a
+previously reified finding as advisory applies only while the newest surviving record still
+establishes that reification; truncating behind it can make the advisory state converge. This is
+ADR 0008's pinned limitation, not a durable-provenance claim.
+
+## Repository mirror
+
+This workflow and `.github/scripts/check-review-loop.js` are carried byte-identically by
+`jsunyermias/keeplin` and this repository. Each configures its own numeric `CI_WORKFLOW_ID`
+variable, so that value is deliberately not embedded in either workflow file. The unprivileged
+CI workflows differ — `keeplin` sets up Rust and PostgreSQL, this repository sets up Node and
+Python — but the trigger name `CI`, the required job names, the permissions, the action pin, the
+schema and the evaluator logic must remain identical.
+
+Nothing mechanical enforces that. The two copies were byte-identical at the time of porting, so
+divergence is measurable with `diff` — but only if someone runs it. ADR 0002 records this as an
+accepted residual risk rather than a solved problem.
+
+Marker names keep their `keeplin-` prefix in both repositories
+(`keeplin-review-loop-authorize`, `keeplin-review-loop-metadata`). They are protocol identifiers
+the evaluator matches on, not repository names; renaming them here would be a divergence in the
+one place the code actually compares strings.

@@ -10,11 +10,10 @@ The convergence rule, the blocking criterion and the bounded stagnation brake ar
 [`keeplin/docs/adr/0008-trusted-evaluator-verified-disposal-and-a-bounded-history-claim.md`](https://github.com/jsunyermias/keeplin/blob/main/docs/adr/0008-trusted-evaluator-verified-disposal-and-a-bounded-history-claim.md),
 adopted for this repository by [ADR 0002](adr/0002-adopt-the-keeplin-review-loop.md).
 
-> **Not yet mechanically enforced here.** `keeplin` enforces this with a default-branch
-> `workflow_run` evaluator (`.github/scripts/check-review-loop.js`). That evaluator is not in
-> this repository yet — see ADR 0002 for what remains, and for the unresolved genesis-anchor
-> problem that has to be answered before it can be. Until then, the policy below is upheld by
-> discipline and by this register, exactly the way review debt is.
+> **Read ADR 0002 before enabling this.** The evaluator is present but inert until the
+> `CI_WORKFLOW_ID` repository variable exists. With an empty journal, synthetic `GENESIS`
+> stays open and reified and no documented procedure closes it — the same exitless stall
+> `keeplin` currently carries on its own #203.
 
 ## What counts as a stall
 
@@ -63,6 +62,112 @@ truncation is not detected: it can erase the record that established reification
 the shorter authentic prefix may converge with that finding advisory.
 
 Bounded-history anchor: terminal truncation can erase reification history and enable advisory convergence.
+
+## Recovering a terminal malformed journal record
+
+Journal serialization prevents records written after the delimiter-escaping fix from persisting
+a raw `-->` inside their JSON. A malformed record written before that change still fails closed;
+the fix is forward-only and does not rewrite existing issue comments.
+
+The malformed record must be terminal. It must be the newest review-loop journal comment and no
+surviving descendant may name its digest. Before deleting it, pass every earlier configured-App
+journal comment, excluding only the candidate, through the default-branch evaluator's
+`verifyJournal` with the repository's exact configured identity. Recover the candidate's complete
+JSON record as well: its carried digest must verify, its observation must immediately follow the
+surviving head, and its declared `priorDigest` must equal that head's digest. Before deletion,
+restore the pull request's current review ledger to the raw pre-projection ledger recorded in the
+candidate's digest-bound `ledgerFindings` field. This carries forward findings introduced only by
+the malformed record without asking the recovery verifier to invert the evaluator's lossy
+projection.
+
+The comparison covers the fields the Markdown ledger represents: `id`, `round`, `reifiedBy`,
+parser-derived `reified`, `state`, and `resolution`. The adapter derives `evidence` by parsing
+`resolution`, so the resolution comparison pins the evidence the ledger can carry.
+`disposalError` exists only in the separate evaluator `findings` projection and is not a Markdown
+ledger column. A legacy candidate without `ledgerFindings` exposes only its projected values. A
+parser-reachable projection may be replayed directly, but a terminal-malformed legacy record from
+a failed disposition is not recoverable by this procedure: its projected `reified: true` /
+`state: open` values retain a non-reifying `reifiedBy`, while the Markdown parser derives
+`reified` from `reifiedBy` and therefore can never reproduce that combination. The verifier must
+refuse it. Do not keep rewriting or refetching the ledger; leave the comment in place and escalate
+the permanently unreachable recovery candidate to the maintainer. No non-whitespace content may
+follow the recovered frame.
+
+Failed-disposition refusal anchor: stop recovery and escalate to the maintainer.
+
+The refusal anchor check guarantees the anchor's exact text, uniqueness, and position immediately
+after the failed-disposition refusal paragraph. Positive prose assertions also require that
+paragraph to identify the legacy candidate's projected values, state that the failed disposition
+is not recoverable and the verifier must refuse it, forbid continued ledger rewriting or
+refetching, and require maintainer escalation. They do not exclude contradictory retry advice
+inside that paragraph.
+
+The downloaded comment array must be chronological by both `created_at` and comment ID. When the
+API provides nested `performed_via_github_app` attribution, it is authoritative; a conflicting
+top-level `app_slug` or `app_id` is refused. These checks harden the operator gate's input
+attribution and terminality assumptions inside the already documented bounded App-identity threat
+model; they do not establish a new provenance guarantee.
+
+The default-branch `check-review-loop-recovery.js` performs all of those checks mechanically. Use
+a clean temporary directory, substitute the repository, pull request and candidate issue-comment
+ID, and run exactly:
+
+```sh
+recovery_repo=jsunyermias/keeplin-web
+recovery_pull=0
+recovery_candidate_comment=123456789
+recovery_dir=$(mktemp -d)
+recovery_default=$(gh api "repos/$recovery_repo" --jq .default_branch)
+recovery_repository_id=$(gh api "repos/$recovery_repo" --jq .id)
+recovery_workflow_id=$(gh variable get CI_WORKFLOW_ID --repo "$recovery_repo")
+gh api --method GET "repos/$recovery_repo/contents/.github/scripts/check-review-loop.js" -f ref="$recovery_default" --jq .content | base64 --decode > "$recovery_dir/check-review-loop.js"
+gh api --method GET "repos/$recovery_repo/contents/.github/scripts/check-review-loop-recovery.js" -f ref="$recovery_default" --jq .content | base64 --decode > "$recovery_dir/check-review-loop-recovery.js"
+gh api "repos/$recovery_repo/pulls/$recovery_pull" > "$recovery_dir/pull.json"
+gh api --paginate --slurp "repos/$recovery_repo/issues/$recovery_pull/comments?per_page=100" | jq 'add' > "$recovery_dir/comments.json"
+node "$recovery_dir/check-review-loop-recovery.js" \
+  --pull "$recovery_dir/pull.json" \
+  --comments "$recovery_dir/comments.json" \
+  --candidate-comment-id "$recovery_candidate_comment" \
+  --repository-id "$recovery_repository_id" \
+  --workflow-id "$recovery_workflow_id" \
+  --app-slug github-actions \
+  --app-id 15368
+```
+
+`repositoryId` comes from the repository API's `id`; `workflowId` comes from the repository's
+`CI_WORKFLOW_ID` variable. `appSlug` (`github-actions`) and `appId` (`15368`) come from the
+`config` object in the default-branch `.github/workflows/review-loop-evaluator.yml`; if that
+configuration changes, use its exact current values rather than the literals above. The pull API
+response supplies the current ledger, and the paginated issue-comment API supplies the complete
+comment history. The command's `findingsSource` labels `findings` as either the candidate's
+`raw pre-projection ledger snapshot` (records with `ledgerFindings`) or its `legacy evaluator
+projection` (records without it); `projectedFindings` is the evaluator output kept separately for
+diagnosis. The command always reports the candidate's `unauthenticatedAnchor` value and emits
+`null` for a legacy candidate that omits the field. The flag is digest-bound historical state, not
+a Markdown ledger field, so it is preserved in recovery output but excluded from the
+`ledgerFindings` semantic comparison.
+For a raw snapshot, if the command reports that the ledger is not semantically
+identical, restore every raw finding from `findings` in the pull-request ledger and fetch
+`pull.json` again. A failed-disposition legacy projection is the permanently unreachable case
+described above, so repeated restoration cannot make it pass and requires maintainer escalation.
+
+Do not delete anything unless the verifier exits zero. A zero exit proves that the current ledger
+matches the candidate snapshot identified by `findingsSource` and establishes an authentic verifying prefix.
+It proves that prefix from the remaining comments only within the journal's bounded, unkeyed
+threat model, and also establishes predecessor continuity. Keep its JSON output with the recovery
+evidence.
+
+After that verification, delete only the terminal malformed comment and rerun the affected CI
+evaluation. The evaluator derives the round again from the current pull request, checks and
+authorizations, and the round is then re-recorded as the next observation. If the malformed
+record is not terminal, the remaining prefix does not verify, or the claimed observation cannot
+be established, do not delete anything: restore the missing evidence or escalate to the
+maintainer. Deleting a non-terminal record leaves a surviving descendant whose predecessor link
+cannot verify and does not recover the pull request.
+
+Disposition authorizations have a separate strict time boundary. GitHub's API timestamps have
+one-second granularity, and a directive issued in the same second as the intervening observation
+is not strictly after it, so the evaluator rejects it. Reissue the directive in a later second.
 
 ## How an entry is cleared
 

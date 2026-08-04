@@ -58,6 +58,14 @@ generated `graphify-out/` directory is ignored and must never be staged or commi
 states and check 12 requires the bounded-history anchor in every enrolled document, delegated
 to `scripts/check-bounded-history.py`.
 
+The review-loop evaluator has its own test suite, which CI runs as the last step of the
+`check` job. It is not an npm script, because the evaluator is CommonJS running on Actions'
+Node rather than part of the Vite application:
+
+```bash
+node --test .github/scripts/check-review-loop.test.js
+```
+
 `npm run check:docs` is the documentation contract. `npm run check:tooling` runs the Python
 unit tests for the tool that enforces it — a defect in the checker must fail independently
 of the contract it checks.
@@ -231,10 +239,14 @@ decision is
 [keeplin ADR 0008](https://github.com/jsunyermias/keeplin/blob/main/docs/adr/0008-trusted-evaluator-verified-disposal-and-a-bounded-history-claim.md),
 adopted for this repository by [ADR 0002](docs/adr/0002-adopt-the-keeplin-review-loop.md).
 
-**The evaluator that enforces this is not in this repository yet.** `keeplin` runs it as a
-default-branch `workflow_run` job; here the rule is upheld by discipline, by the pull-request
-ledger and by `docs/review-stalls.md`. ADR 0002 records why it is staged and what has to be
-answered first. Do not describe a pull request here as "converged" as though a machine said so.
+**The evaluator is installed here but switched off.**
+`.github/workflows/review-loop-evaluator.yml` accepts a `workflow_run` only from the workflow
+whose numeric ID equals the `CI_WORKFLOW_ID` repository variable. That variable does not exist,
+so the evaluator accepts nothing, writes no journal record and reports no check. Until it is
+armed, the rule is upheld by discipline, by the pull-request ledger and by
+`docs/review-stalls.md`. ADR 0002 records why it is staged and what has to be answered first —
+read it before creating that variable. Do not describe a pull request here as "converged" as
+though a machine said so: no machine has said so yet.
 
 - A finding **blocks** only if it is *reified*: expressed as something that fails
   mechanically — a test, a property, a contract assertion, or a `scripts/check-docs.sh`

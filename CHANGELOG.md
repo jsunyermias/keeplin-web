@@ -90,6 +90,25 @@ has no published version yet.
   enrolled surface, with mutation tests in `scripts/tests/test_bounded_history.py`.
 - `scripts/check-docs.sh` gains check 10 (review-ledger row states) and check 11 (the anchor).
 
+**Review-loop evaluator (installed, not armed)**
+
+- `.github/scripts/check-review-loop.js`, `check-review-loop.test.js` (139 tests) and
+  `check-review-loop-recovery.js` — copied byte-for-byte from `jsunyermias/keeplin` at commit
+  `be18dd4`, so any future divergence stays measurable with `diff`. The three files are in
+  `.prettierignore` for that reason.
+- `.github/scripts/README.md` — the same document, adapted: the paragraph on keeplin's
+  `check-review-governance.js` is removed because this repository has no such script, and a
+  porting note is added.
+- `.github/scripts/package.json` declaring `"type": "commonjs"`, so the copied files run
+  unmodified even though the repository root is an ES module.
+- `.github/workflows/review-loop-evaluator.yml` and its companion — the default-branch
+  evaluator that reports `Review loop converged`.
+- `.github/workflows/ci.yml` gains `checks: read`, a permission canary asserting that a
+  pull-request token gets **403** when it tries to rewrite its own check run, and
+  `node --test .github/scripts/check-review-loop.test.js` as its last step.
+- `.github/scripts/README.md` becomes the third bounded-history enrolled surface, alongside
+  `AGENTS.md` and `docs/review-stalls.md`.
+
 ### Notes
 
 - ADR 0001 is **accepted**. The companion contract, its TypeScript grammar port and the
@@ -104,10 +123,14 @@ has no published version yet.
 - HTTP Basic credentials cannot be attached to a browser WebSocket handshake; see
   `SECURITY.md`.
 - No automated dependency audit runs in CI yet.
-- **Convergence is adopted as policy but not yet enforced here.** `keeplin` runs a
-  default-branch evaluator; this repository does not have it yet. ADR 0002 records why it is
-  staged: `keeplin`'s own register currently shows an exitless `GENESIS` stall, and a
-  repository starting from an empty journal would reproduce it.
+- **The evaluator is present but inert, and convergence is still asserted rather than
+  computed.** The workflow accepts a `workflow_run` only from the workflow whose numeric ID
+  equals the `CI_WORKFLOW_ID` repository variable; that variable does not exist, so nothing is
+  accepted, no journal record is written and no `Review loop converged` check is reported.
+  Arming it needs three maintainer actions — create `CI_WORKFLOW_ID`, set Settings → Actions →
+  General to *Read and write permissions*, and add the check to branch protection — and **ADR
+  0002 says not to take them yet**: `keeplin`'s own register shows an exitless `GENESIS` stall,
+  and this repository's empty journal would reproduce it.
 - The graph check is optional locally and enforced in CI: without `GRAPHIFY_REQUIRED=1` it
   skips when Graphify is absent, so no contributor is required to install it.
 
