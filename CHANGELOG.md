@@ -114,6 +114,10 @@ has no published version yet.
 - ADR 0001 is **accepted**. The companion contract, its TypeScript grammar port and the
   divergences from `keeplin`'s v2.5.0 template are settled: amend them by writing a
   superseding ADR, not by editing 0001 to match later code.
+- ADR 0002 is **accepted**, in the same pull request that introduces it. Adopting keeplin's
+  convergence rule by reference, and the three-stage staging, are both settled. Acceptance
+  does **not** authorize stage 3: the evaluator stays unarmed until the genesis blocker has
+  an answer.
 - **The daemon must be same-origin.** `keeplin-daemon` sends no CORS headers, so a browser
   on another origin has every request to it blocked. Development goes through the Vite
   proxy; production requires the built assets and the daemon behind one origin. Verified in

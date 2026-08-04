@@ -1,11 +1,11 @@
 # 0002 — Adopt keeplin's mechanical review-loop convergence
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-08-04
 - Decision owners: repository maintainer
 - Scope: cross-repo
 - Issue: follow-up to the repository bootstrap — "traslada los cambios a keeplin-web"
-- Acceptance PR: link once the ADR is accepted
+- Acceptance PR: [keeplin-web#6](https://github.com/jsunyermias/keeplin-web/pull/6) (accepted in the same pull request that introduces it)
 - Supersedes: none
 - Superseded by: none
 
