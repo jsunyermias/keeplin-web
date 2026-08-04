@@ -1,0 +1,2054 @@
+{
+  "entries": [
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "scripts/check-docs.sh.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "scripts/sync-companion-code",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "scripts/context-pack",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every check runs; the script never exits on the first failure."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The companion path is the source path plus `.md`, matching `companion_for_source`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The `-prune` list stays in step with `.gitignore`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Only ```ts and ```tsx fences participate in the elision check."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The only comment lines permitted in a source are `// md:` markers."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A non-zero exit means the contract is broken; there is no warning level."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`--check` performs no writes, exits non-zero on any drift, and covers containers and preamble coverage, which no `grep` here attempts."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`manifest --check` performs no writes and fails on both a stale manifest and cross-repo registry drift."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "GNU or BSD behaviour compatible for these flags, which holds on the `ubuntu-latest` runner and on macOS."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "check-docs"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`scripts/check-docs.sh` — the repository-wide companion contract check"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "scripts/check-docs.sh"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm run check:tooling"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "scripts/context-pack.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "scripts/check-docs.sh"
+        }
+      ],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The repository root is derived from the script's own path, never from `$PWD`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The exit status is the Python tool's, unmodified."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`manifest --check` performs no writes."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`docs/context-manifest.json` is generated, never hand-edited."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every cross-repo identifier declared by a companion is pinned in `docs/cross-repo-contracts.txt`, and vice versa."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it exposes `manifest` and `pack` subcommands, that `manifest --check` performs no writes, and that both exit non-zero on any error. It must keep using only the Python standard library, since no virtualenv is created anywhere in this repository's tooling."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "3.11 or newer."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "context-pack"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`scripts/context-pack` — bounded context packs and the generated manifest"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "scripts/context-pack"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm run check:tooling"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "scripts/sync-companion-code.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "scripts/check-docs.sh"
+        }
+      ],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The repository root is derived from the script's own path, never from `$PWD`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The exit status is the Python tool's, unmodified."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`--check` performs no writes."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Write mode rewrites only fence bodies; authored prose is never touched."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "No source file is ever written."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "its `sync` subcommand accepts an optional `--check` flag and zero or more paths, exits non-zero on any error, and uses only the Python standard library so no virtualenv is required."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "3.11 or newer, for the `X | Y` type syntax used throughout the tool."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "sync-companion-code"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`scripts/sync-companion-code` — the fidelity check and repair entry point"
+      },
+      "risk": {
+        "basis": [
+          "auth"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "scripts/sync-companion-code"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm run check:tooling"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/App.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notes.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/events.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/main.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/main.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`DAEMON` is resolved once at module scope; a per-render config would reopen the socket on every render."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The daemon is same-origin by default, because `keeplin-daemon` sends no CORS headers."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Change frames are invalidation signals, never deltas to apply."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every in-flight request is abortable, and an abort is never surfaced as an error."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The change-feed effect has an empty dependency array and returns its disposer directly."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "List items are keyed by `note.id`, never by array index."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "All styling resolves through `App.module.css` and the `--kp-*` tokens; no inline styles and no literal colour values."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Both effects are correct under Strict Mode double-invocation."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "cleanup runs on unmount and before every re-run, which both effects rely on to avoid leaks."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it is React 19's element type, which is why `JSX.Element` (a global that React 19 no longer publishes by default) is not used."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws on a malformed URL, which fails the module load rather than producing a silent misroute."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the returned disposer stops reconnection permanently."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it rejects with `DaemonError` on any non-2xx and honours the `AbortSignal`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the keys read on `styles` exist, since a missing one is `undefined` at runtime rather than a compile error."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws rather than falling back on an invalid URL."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the `ImportMetaEnv` shape declared in `src/env.d.ts`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "an absolute `http:`/`https:` origin, which `normalizeBaseUrl` then accepts. This is the one browser- only dependency in the module's initialization path, which is why `loadDaemonConfig` takes it as a parameter rather than reading it itself."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`DaemonError` extends it, which is what routes daemon failures down the message branch rather than through `String()`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the functional updater form (`setRevision((current) => current + 1)`) sees the latest value, which is what makes the empty dependency array on the feed effect correct."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the returned function runs on unmount and before each re-run, which both cleanups rely on."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it honours the `AbortSignal` and rejects with `DaemonError` on any non-2xx."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the returned disposer permanently stops reconnection, which is what makes it safe to return as effect cleanup under Strict Mode's double-invocation."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it is total and never throws."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "a stable module-level identity, so the feed effect is not torn down on re-render."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "each key read exists, since a typo yields `undefined` and an unstyled element rather than an error."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`signal.aborted` is `true` inside the rejection handler after `abort()`, which is what suppresses the spurious error."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "DAEMON",
+          "fn describeError",
+          "fn App"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/App.tsx` — the application shell and the first vertical slice"
+      },
+      "risk": {
+        "basis": [
+          "cors",
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/App.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/api/config.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/http.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/events.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notes.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notebooks.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/http.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/events.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notes.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Only `http:` and `https:` base URLs are accepted; every other scheme throws."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A normalized base URL never ends in `/`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "HTTP Basic credentials are all-or-nothing: a username without a password sends no `Authorization` header at all."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "An empty-string environment variable is treated as unset, not as an empty credential."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`VITE_`-prefixed values are public: they are inlined into the shipped bundle."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This is the only module that reads `import.meta.env`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws `TypeError` on an unparseable input (that throw is the validation), exposes `protocol` with the trailing colon, and `origin` excludes any path."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "anchored at end of string, so an interior `//` in a mount path is preserved."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws on a non-HTTP scheme, which is what guarantees the `ws:` fallback is only ever reached for `http:`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "assigning `protocol` rewrites the serialization, and `toString()` returns the full URL."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws rather than returning a fallback, so a typo cannot silently point the app at the wrong host."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the three `VITE_KEEPLIN_DAEMON_*` keys stay in sync with `.env.example` and with this function. A key renamed in one place and not the other reads `undefined` and falls back silently."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "an absolute `http:`/`https:` origin, since it is passed straight to `normalizeBaseUrl`. `window.location.origin` satisfies this in every browser context."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "DaemonConfig",
+          "DEFAULT_DAEMON_URL",
+          "fn normalizeBaseUrl",
+          "fn webSocketUrl",
+          "fn loadDaemonConfig"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/api/config.ts` — where the daemon is and how we authenticate to it"
+      },
+      "risk": {
+        "basis": [
+          "auth",
+          "credential",
+          "password"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/api/config.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/api/events.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": [
+          "sync-change-envelope"
+        ]
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": true
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This is the only module in the repository that constructs a `WebSocket`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The disposer is idempotent-safe: once called, no further reconnect is ever scheduled."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A malformed frame is reported and skipped; it never terminates the stream."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Backoff resets on a successful open, never on a close."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The reconnect delay never exceeds `MAX_RECONNECT_DELAY_MS`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The feed is lossy: frames are invalidation signals, not deltas to apply."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`/ws` is the daemon's one-way change broadcast, not the `keeplin-srv` collab protocol."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws on a non-HTTP base and only ever downgrades to `ws:` for an `http:` base."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "already normalized."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it stays a faithful mirror of what the daemon writes, since nothing mechanical connects the two."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it covers both `Change` and `ResyncHint`, since the daemon sends both on the same socket."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the three-state union below."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "a substitute need only implement `onopen`, `onmessage`, `onclose` and `close`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws `SyntaxError` on malformed input, which is half of this function's error contract."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it mirrors what the daemon writes."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "standard numeric minimum."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws on a bad base URL, so a misconfiguration fails here rather than producing an endless silent retry loop."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws (rather than returning a sentinel) on anything that is not a JSON object, which is what the `catch` routes to `onMalformedFrame`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it never returns more than `max`, which is what bounds the worst-case reconnection latency."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "base ≤ max, otherwise the first doubling would immediately clamp."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`onclose` fires after every failure including a failed handshake, which is what makes the retry loop complete."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the handle type is written `ReturnType<typeof setTimeout>` because it is a number in the DOM and a `Timeout` object in Node, and Vitest runs this module under the `node` environment."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "ChangeStreamHandlers",
+          "ChangeStreamStatus",
+          "ChangeStreamOptions",
+          "DEFAULT_RECONNECT_DELAY_MS",
+          "MAX_RECONNECT_DELAY_MS",
+          "fn parseFrame",
+          "fn nextReconnectDelay",
+          "fn openChangeStream"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/api/events.ts` — the daemon's change feed, with reconnection"
+      },
+      "risk": {
+        "basis": [
+          "collab",
+          "protocol",
+          "stream",
+          "websocket"
+        ],
+        "origin": "INFERRED",
+        "value": "protocol"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/api/events.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/api/http.test.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/http.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Tests are top-level `test(...)` calls; no `describe` container."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Test names are `snake_case` sentences stating the asserted rule."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "No mock of `fetch` and no fake server: only pure functions are tested here."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`Response` fixtures are real WHATWG objects."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The file runs under the `node` Vitest environment; nothing here may touch the DOM."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`test` registers a top-level case and `expect(...).resolves` awaits a promise before asserting."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "they remain exported, since testing through `request` would defeat the split described above."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`username` and `password` remain optional, so a config literal without them type-checks."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it strips leading slashes from the path and normalizes the base through `normalizeBaseUrl`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it skips `undefined` and `null` values and `String()`s everything else, so `false` would still be sent."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it returns `undefined` (not `\"\"`) when either credential is missing, which is what `requestHeaders` tests for."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it encodes through `TextEncoder` before `btoa`, never passing the raw string."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it validates the parsed shape at runtime before reading `.error`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it accepts a string body and a status in its init."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`JSON.parse` throwing routes to the raw-text branch rather than propagating."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "CONFIG",
+          "fn build_url_joins_path_without_duplicating_separators",
+          "fn build_url_drops_undefined_query_values",
+          "fn basic_auth_header_is_absent_without_both_credentials",
+          "fn basic_auth_header_encodes_non_ascii_credentials_as_utf8",
+          "fn read_error_message_prefers_the_daemon_error_field",
+          "fn read_error_message_falls_back_to_the_raw_body"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/api/http.test.ts` — the transport boundary's unit tests"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/api/http.test.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npx vitest run src/api/http.test.ts"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/api/http.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notes.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notebooks.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/http.test.ts"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notes.ts"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This is the only module in the repository that calls `fetch`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every non-2xx response becomes a thrown `DaemonError`; success is the only resolved outcome."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A network failure or an abort rejects with the original `fetch` error, never a `DaemonError`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`Authorization` is sent only when both credentials are configured."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`Content-Type: application/json` is sent only when the request has a body."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A response body is read exactly once."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Credentials are Base64-encoded from UTF-8 bytes, never passed to `btoa` directly."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`baseUrl` is already normalized, i.e. it has no trailing slash, since `buildUrl` appends exactly one."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it is idempotent, so passing an already-normalized base is a no-op rather than a corruption."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "standard `message` handling via `super`, and that `name` is writable on the instance."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it keeps admitting `undefined`, which is what makes spreading optional objects safe."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws on a non-HTTP scheme and guarantees no trailing slash, which the appended `\"/\"` relies on."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`searchParams.set` percent-encodes both key and value, and `toString()` reflects the mutation."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "own enumerable string keys only, so a prototype-polluted object cannot smuggle in a parameter."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`username`/`password` are `undefined` (never `\"\"`) when unset, which `loadDaemonConfig` guarantees by using `||`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`encode` returns a `Uint8Array` of UTF-8 bytes."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it accepts only code points ≤ U+00FF, which is why the byte-widening loop exists."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`undefined` when unconfigured, which is what the presence test relies on."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`set` replaces rather than appends, so no header can be duplicated."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it resolves to `\"\"` for an empty body rather than rejecting, and may only be called once per response."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws `SyntaxError` on non-JSON, which is the branch that produces the raw-text fallback."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "nothing at runtime, since the check is what makes the cast sound."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`undefined` values are dropped downstream."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`fetch` rejects with an `AbortError` when it fires, which is what `App.tsx` filters on."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it percent-encodes query values and preserves a mounted base path."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it omits `Authorization` when unconfigured and sets `Content-Type` only when told there is a body."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it is total and consumes the body exactly once, so the body must not have been read before this call."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it records status and URL for the caller."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`response.ok` is true for 2xx only, and rejection (rather than a non-ok response) signals a network or abort failure."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`stringify` throws on cyclic input, surfacing a programming error at the call site."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "DaemonErrorBody",
+          "DaemonError",
+          "QueryValue",
+          "Query",
+          "fn buildUrl",
+          "fn basicAuthHeader",
+          "fn requestHeaders",
+          "fn readErrorMessage",
+          "RequestOptions",
+          "fn request"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/api/http.ts` — the only module that calls `fetch`"
+      },
+      "risk": {
+        "basis": [
+          "auth",
+          "credential"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/api/http.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/api/notebooks.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/http.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every function takes `DaemonConfig` first and an optional `AbortSignal` last."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "No function inspects an HTTP status; a rejection is the only failure signal."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`updateNotebook` sends a complete `Notebook`; there is no partial-update path."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Notebooks are flat: there is no parent pointer and no nesting."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`INBOX_NOTEBOOK_ID` is a sentinel with no stored row; fetching it is a 404."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`listNotebooks` is paginated; `listNotesInNotebook` is not."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`baseUrl` is already normalized."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws `DaemonError` on any non-2xx and resolves `undefined` for a 204, which is what types `deleteNotebook` as `Promise<void>`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "field-for-field fidelity with `keeplin-core`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it drops `undefined` query values via `buildUrl`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`next_page_token` is omitted on the final page."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "404 becomes a thrown `DaemonError`, never a `null` result."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it sets `Content-Type: application/json` because a body is present."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`JSON.stringify` preserves `null` fields, which the daemon needs to distinguish from absent ones."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "every field present, `vv` untouched."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it returns `undefined` for an empty or 204 response."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn listNotebooks",
+          "fn getNotebook",
+          "fn createNotebook",
+          "fn updateNotebook",
+          "fn deleteNotebook",
+          "fn listNotesInNotebook"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/api/notebooks.ts` — the daemon's notebook endpoints"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/api/notebooks.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/api/notes.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/http.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every function takes `DaemonConfig` first and an optional `AbortSignal` last."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "No function inspects an HTTP status; a rejection is the only failure signal."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`updateNote` sends a complete `Note`; there is no partial-update path."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`is_pinned`, `is_starred` and `sort_key` change only through their dedicated routes."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`listNotes` is paginated; `listStarredNotes` and `searchNotes` are not."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This module holds no state and caches nothing."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`baseUrl` is already normalized."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it throws `DaemonError` on any non-2xx, so none of these functions inspect a status code, and it resolves `undefined` for a 204 so `deleteNote` can be typed `Promise<void>`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "field-for-field fidelity with `keeplin-core`. A drift is invisible to the compiler and surfaces as `undefined` at runtime."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it drops `undefined` query values via `buildUrl`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`next_page_token` is omitted (not null) on the final page."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "404 becomes a thrown `DaemonError`, never a `null` result."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the wire encodings documented in `types.ts.md`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it sets `Content-Type: application/json` because a body is present."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`CreateNote` stays a strict subset, so adding a required field to `Note` does not silently become a required field here."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it serializes the body with `JSON.stringify`, preserving `null` fields (which the daemon needs to distinguish from absent ones)."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "every field present, `vv` untouched."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it returns `undefined` for an empty or 204 response rather than attempting to parse an empty body."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`buildUrl` percent-encodes the free-text `q`, so a term containing `&` or `#` cannot inject an extra parameter."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "its field names match the daemon's `SearchParams` deserializer exactly, since they become query keys verbatim."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "no `Content-Type` is set, since there is no body."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn listNotes",
+          "fn getNote",
+          "fn createNote",
+          "fn updateNote",
+          "fn deleteNote",
+          "fn listStarredNotes",
+          "fn searchNotes",
+          "fn listNoteTags",
+          "fn setNoteStarred",
+          "fn setNotePinned"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/api/notes.ts` — the daemon's note endpoints"
+      },
+      "risk": {
+        "basis": [
+          "cache"
+        ],
+        "origin": "INFERRED",
+        "value": "persistence"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/api/notes.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/api/types.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": [
+          "sync-change-envelope"
+        ]
+      },
+      "direct_dependencies": [],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notes.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notebooks.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/events.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/notes.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/events.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Field names are `snake_case`, matching `serde`'s default field naming in `keeplin-core`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A serialized `Option<T>` is `T | null`; a field with `skip_serializing_if` is `?: T`. The two are not interchangeable."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`Change` is internally tagged on `op` with `rename_all = \"snake_case\"`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`VersionVector` is opaque to the client and is echoed back unmodified."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This module imports nothing, so no other module can create a cycle through it."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the PascalCase variant strings the daemon emits."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "hyphenated lowercase form."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the wire encodings documented in their own blocks."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the daemon recomputes both on write, so a client-supplied value is discarded rather than honoured."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "nothing at runtime."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the field-for-field mirror documented in each block. A drift here is invisible to the compiler and shows up as `undefined` at runtime."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the daemon keeps every `*_delete` variant field-identical, which is what makes one shared shape correct."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`op` remains the discriminant key."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "they stay structurally disjoint, i.e. no future `Change` variant gains a `type` key."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the two stay structurally disjoint, which is what makes the `in` test sufficient."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Uuid",
+          "Timestamp",
+          "VersionVector",
+          "LinkSource",
+          "Bookmark",
+          "NoteLink",
+          "Note",
+          "Notebook",
+          "Tag",
+          "Resource",
+          "INBOX_NOTEBOOK_ID",
+          "Page",
+          "Pagination",
+          "CreateNote",
+          "SearchParams",
+          "Deletion",
+          "NoteTagChange",
+          "Change",
+          "ChangeOp",
+          "ResyncHint",
+          "StreamFrame",
+          "fn isResyncHint"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/api/types.ts` — the daemon's JSON wire shapes, mirrored in TypeScript"
+      },
+      "risk": {
+        "basis": [
+          "wire"
+        ],
+        "origin": "INFERRED",
+        "value": "protocol"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/api/types.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/env.d.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "vite.config.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/main.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/main.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The file must contain no top-level `import` or `export`: it is a global script, and becoming a module silently breaks the `ImportMeta` declaration merge."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every environment key is `VITE_`-prefixed, optional and `readonly`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The keys declared here, the keys read by `loadDaemonConfig`, and `.env.example` are one set; a key added to one and not the others reads `undefined` with no build error."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`VITE_`-prefixed values are public: they are inlined into the shipped bundle."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "No triple-slash reference directive: RULE 9 admits no comment but a `// md:` marker."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`process` is declared for `vite.config.ts` only; browser code reads `import.meta.env`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it stays declared in this same global scope, since a merge across scopes is not a merge."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "ImportMetaEnv",
+          "ImportMeta",
+          "NodeProcess",
+          "module module.css",
+          "module css"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/env.d.ts` — ambient declarations for the Vite build environment"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/env.d.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/main.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This is the module graph's root: unreachable code is unbundled code."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A missing `#root` element throws a message naming `index.html`; no non-null assertion."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`tokens.css` is imported before `global.css`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`App` is always rendered inside `StrictMode`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The file holds no application logic beyond mounting."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it is a no-op in a production build, so it costs nothing at runtime."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it attaches to an existing element and does not create one."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it returns `null` (not a throw) when the element is absent, which is what the check tests."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it accepts a non-null `Element` and that `render` is safe to call once immediately after."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "an uncaught throw here aborts module evaluation, leaving a blank page with a precise console message rather than a half-mounted app."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "bootstrap"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/main.tsx` — the browser entry point"
+      },
+      "risk": {
+        "basis": [
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/main.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "vite.config.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/config.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`defineConfig` is imported from `vitest/config`, never from `vite`; the `test` section does not type-check otherwise."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`build.target` and `tsconfig.json`'s `compilerOptions.target` name the same ECMAScript version."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The dev server fails rather than silently changing port."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Tests run under the `node` environment: no unit under test may depend on the DOM."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The proxy key must tolerate a query string; `(/|$)` alone silently misroutes `/notes?…`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`DAEMON_ROUTES` mirrors `keeplin-daemon`'s root-mounted routes; a route added there and not here is served by Vite instead of the daemon."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The proxy is development-only; production requires one origin for assets and daemon."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Test globs cover `src` only; `scripts/` tooling is tested by `npm run check:tooling`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it pairs with `\"jsx\": \"react-jsx\"` in `tsconfig.json`. The two must agree — the plugin transforms JSX, and TypeScript only type-checks it."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "its parameter type includes the `test` field, which is the whole reason for the import path."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "an absolute `http:`/`https:` URL, and that the module stays free of browser-only globals."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it returns its argument unchanged, so the exported value is exactly this object."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "default options are correct for a standard React 19 project with the automatic JSX runtime."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "DAEMON_ROUTES",
+          "config"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`vite.config.ts` — build, dev server and test runner configuration"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "vite.config.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    }
+  ],
+  "generator": "scripts/companion_tool.py",
+  "schema_version": 2
+}

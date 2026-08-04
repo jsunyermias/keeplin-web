@@ -1,0 +1,84 @@
+## Summary
+
+<!-- What changes, why, and who is affected? -->
+
+## Linked work
+
+- Issue:
+- Companion PR in `jsunyermias/keeplin` (if a shared wire type changed):
+- Accepted ADR or `not required` with reason:
+
+## Author assertions
+
+These are claims made by the implementer and must remain distinct from CI evidence.
+
+- [ ] The diff is limited to the linked issue and contains no unrelated changes.
+- [ ] I checked every acceptance criterion against the resulting behavior.
+- [ ] Source, companion documents, Graphify corpus configuration and project documentation
+      are consistent; no generated `graphify-out/` or `dist/` file is staged.
+- [ ] Every embedded TypeScript fence passes the mechanical fidelity check, and I re-read
+      the companion **prose** after running `sync-companion-code` — the tool synchronizes
+      code, not explanations.
+- [ ] `docs/context-manifest.json` was regenerated if companion metadata changed.
+- [ ] Wire types still mirror `keeplin-core`: `snake_case` field names, serialized
+      `Option<T>` as `T | null`, `skip_serializing_if` fields as `?: T`. Any new cross-repo
+      identifier has a coordinated PR pinning it in `jsunyermias/keeplin`.
+- [ ] Frontend invariants hold: `http.ts` is still the only `fetch`, `events.ts` the only
+      `WebSocket`, change frames are treated as invalidation signals rather than deltas,
+      requests are abortable, and styles resolve through `--kp-*` tokens.
+- [ ] No secret, credential or internal hostname is introduced into a `VITE_` variable,
+      which would be inlined into the shipped bundle.
+- [ ] I assessed negative paths, failure behavior and security appropriate to this change.
+- [ ] Every required ADR is accepted and linked; this PR does not cross an unresolved
+      decision boundary.
+- [ ] I have not described the change as production-ready based only on happy-path tests.
+
+## Verification reported by the author
+
+<!-- Record exact commands and outcomes. Use "not run — reason" where appropriate. -->
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | |
+| `npm test` | |
+| `npm run build` | |
+| `npm run format:check` | |
+| `npm run check:docs` | |
+| `npm run check:tooling` | |
+
+## Verified by CI
+
+<!-- Complete from GitHub checks, not from the author's local claims. -->
+
+- [ ] Required checks are green on the exact head commit.
+- [ ] No required check is skipped or neutral without an accepted explanation.
+- CI run or check-suite link:
+
+## Independent review
+
+The independent reviewer receives the objective and diff; the author's explanation is not
+the sole source.
+
+- Reviewer (human or model family):
+- Implementer (human or model family):
+- [ ] Reviewer is independent from the implementer.
+- [ ] Blocking findings are resolved and conversations are closed.
+- Review evidence/link:
+
+Independent review is not the implementer's to skip. If it did not happen, this PR merges
+only on an explicit maintainer waiver for this PR, and merges as review debt.
+
+- Maintainer waiver (leave empty unless the maintainer set the review aside here):
+  - Where the maintainer said so:
+  - What goes unreviewed:
+  - Entry in `docs/review-debt.md`:
+  - Follow-up issue or sweep that will carry the deferred review:
+
+## Merge readiness
+
+- [ ] PR is out of draft only after implementation and self-review are complete.
+- [ ] Required CI is green on the merge candidate.
+- [ ] Independent review is recorded, or a maintainer waiver and its review-debt entry are.
+- [ ] Companion PR status is consistent with this PR.
+
+The maintainer performs the merge.

@@ -1,0 +1,21 @@
+# Cross-repository contract registry.
+#
+# One stable identifier per line. Each identifier names a surface this repository shares
+# with jsunyermias/keeplin, and each must also appear in that repository's own
+# docs/cross-repo-contracts.txt: it is the only place the two sides can be compared,
+# because each repository builds its context manifest alone and cannot see the other.
+#
+# `./scripts/context-pack manifest --check` fails when the identifiers declared by
+# companion `**Cross-repo contracts**` sections drift from this list, in either direction.
+# Adding, renaming or retiring a contract therefore means editing this file in both
+# repositories, which is exactly the coordination the identifier exists to guarantee.
+#
+# Direction of ownership: keeplin-web is a CONSUMER of every identifier listed here.
+# `keeplin-core` defines these surfaces; this repository mirrors them in TypeScript and
+# never originates a change to one. A new identifier therefore cannot be introduced by a
+# keeplin-web pull request alone — it needs a coordinated pull request in
+# jsunyermias/keeplin that pins the same identifier there.
+#
+# Blank lines and `#` comments are ignored.
+
+sync-change-envelope

@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.local
+.env
+.env.*
+!.env.example
+
+# Graphify knowledge graph: generated and published by CI, never versioned.
+graphify-out/
+
+# Local Claude Code settings.
+.claude/settings.local.json
+.claude/settings.json
+
+# Standard-library companion tooling caches.
+__pycache__/
+*.py[cod]

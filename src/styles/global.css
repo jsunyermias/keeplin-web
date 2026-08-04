@@ -1,0 +1,56 @@
+/*
+ * Global element defaults. This file only styles bare elements and resets: any
+ * rule that belongs to a component belongs in that component's `.module.css`
+ * instead, so the global cascade stays small enough to reason about.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+li,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--kp-color-surface);
+  color: var(--kp-color-text);
+  font-family: var(--kp-font-sans);
+  font-size: var(--kp-text-base);
+  line-height: var(--kp-line-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: var(--kp-focus-ring);
+  outline-offset: var(--kp-focus-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

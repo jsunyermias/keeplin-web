@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# md:check-docs
+# Contractual-docs check (CI-enforced). For every .ts/.tsx file:
+#   1. a companion .md exists (same path plus '.md')
+#   2. the companion contains a '## Graph context' section
+#   3. the source carries at least one '// md:' marker, and every marker appears
+#      in the companion
+#   4. no marker is duplicated within the source (RULE 4: one marker per block)
+#   5. the companion has a '## Coverage checklist' whose row count equals the
+#      marker count (one row per block - grouped rows like "| 5-17 |" fail)
+#   6. no elision pattern appears inside any ```ts/```tsx fence of the companion
+#      (// ..., // snip, // rest unchanged, /* ... */)
+#   7. the source carries no comment lines other than '// md:' markers
+#      (uncommented-code convention: explanation lives in the companion).
+#      Caveat: the trailing-comment pattern can false-positive on a string
+#      literal containing ' // ' - reword the string if that ever fires.
+#   8. every TypeScript fence maps 1:1 to a source leaf and is identical after
+#      LF-only line-ending normalization; stale, truncated, orphan and duplicate
+#      fences fail, and so does unmarked code between a container marker and its
+#      first child or before the first marker; supported shell sources use exact
+#      '# md:'/bash pairs; write-mode sync preserves bytes outside valid fences
+#   9. the generated context manifest is current.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+fail=0
+err() { echo "$1"; fail=1; }
+
+while IFS= read -r -d '' src; do
+  md="${src}.md"
+
+  # 1. companion exists
+  if [[ ! -f "$md" ]]; then
+    err "MISSING companion doc: $md (for $src)"
+    continue
+  fi
+
+  # 2. Graph context section
+  grep -q '^## Graph context' "$md" \
+    || err "MISSING '## Graph context' section in $md"
+
+  # 3+4. markers: present, unique, mirrored in the companion
+  total_markers=$(grep -cE '^[[:space:]]*// md:' "$src" || true)
+  if [[ "$total_markers" -eq 0 ]]; then
+    err "NO '// md:' markers in $src (unmigrated? every block needs exactly one)"
+  fi
+  dups=$(grep -oE '// md:.+$' "$src" | sed 's/[[:space:]]*$//' | sort | uniq -d)
+  [[ -n "$dups" ]] && err "DUPLICATE markers in $src: $dups"
+
+  while IFS= read -r m; do
+    [[ -n "$m" ]] || continue
+    grep -qF -- "$m" "$md" \
+      || err "MARKER missing from companion: '$m' ($src -> $md)"
+  done < <(grep -oE '// md:.+$' "$src" | sed 's/[[:space:]]*$//' | sort -u)
+
+  # 5. Coverage checklist: exists, one row per marker
+  if grep -q '^## Coverage checklist' "$md"; then
+    rows=$(awk '/^## Coverage checklist/{f=1;next} /^## /{f=0} f && /^\|[[:space:]]*[0-9]/' "$md" | wc -l | tr -d ' ')
+    if [[ "$rows" -ne "$total_markers" ]]; then
+      err "CHECKLIST row count ($rows) != marker count ($total_markers) in $md (one row per block; grouped rows are not allowed)"
+    fi
+  else
+    err "MISSING '## Coverage checklist' section in $md"
+  fi
+
+  # 6. no elision inside ```ts / ```tsx fences
+  if awk '/^```tsx?$/{inf=1;next} /^```/{inf=0} inf' "$md" \
+     | grep -qE '//[[:space:]]*\.\.\.|//[[:space:]]*(snip|rest unchanged|as before)|/\*[[:space:]]*\.\.\.[[:space:]]*\*/'; then
+    err "ELISION pattern inside a TypeScript fence in $md:"
+    awk '/^```tsx?$/{inf=1;next} /^```/{inf=0} inf' "$md" \
+      | grep -nE '//[[:space:]]*\.\.\.|//[[:space:]]*(snip|rest unchanged|as before)|/\*[[:space:]]*\.\.\.[[:space:]]*\*/' || true
+  fi
+
+  # 7. uncommented-code convention: the only comment lines allowed in the source
+  #    are '// md:' markers (all explanation lives in the companion). The third
+  #    pattern catches the JSX comment form '{/* ... */}', which starts mid-line
+  #    and would otherwise slip past the other two.
+  bad_comments=$( { grep -nE '^[[:space:]]*(//|/\*)' "$src"; \
+                    grep -nE '[[:alnum:];)}][[:space:]]+//' "$src"; \
+                    grep -nE '\{[[:space:]]*/\*' "$src"; } \
+                  | grep -vE '// md:' | sort -t: -k1 -n -u || true)
+  if [[ -n "$bad_comments" ]]; then
+    err "COMMENT lines that are not '// md:' markers in $src (explanation lives in the companion .md):"
+    echo "$bad_comments"
+  fi
+done < <(find . \
+  -path ./node_modules -prune -o \
+  -path ./dist -prune -o \
+  -path ./coverage -prune -o \
+  -path ./graphify-out -prune -o \
+  -path ./.git -prune -o \
+  \( -name '*.ts' -o -name '*.tsx' \) -print0)
+
+# 8. Fidelity is mechanical for TypeScript and supported shell sources. The
+#    synchronizer's check mode performs no writes and uses only Python's standard
+#    library; all structural checks above remain intentionally redundant.
+if ! ./scripts/sync-companion-code --check; then
+  fail=1
+fi
+
+# 9. Context provenance and pack routing must describe the current companions.
+if ! ./scripts/context-pack manifest --check; then
+  fail=1
+fi
+
+if [[ $fail -ne 0 ]]; then
+  echo
+  echo "Every supported source needs a mechanically faithful companion:"
+  echo "docs/templates/source-module.md (v1.0). See its 9 HARD RULES."
+  exit 1
+fi
+echo "docs check OK: structure, exact fences and context manifest are consistent"

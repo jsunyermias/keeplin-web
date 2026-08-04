@@ -1,0 +1,14 @@
+# Graphify output and generated/build trees never belong to the input corpus.
+/graphify-out/
+/node_modules/
+/dist/
+/coverage/
+/docs/context-manifest.json
+/package-lock.json
+
+# Companion documents deliberately repeat source and prose. Keep only the selected
+# architectural documents in the mixed code/documentation graph.
+*.md
+!/ARCHITECTURE.md
+!/SECURITY.md
+!/docs/adr/*.md
