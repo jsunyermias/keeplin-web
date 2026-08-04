@@ -33,6 +33,16 @@ npm run check:docs
 npm run check:tooling
 ```
 
+The knowledge-graph check needs Graphify, which is optional locally:
+
+```bash
+pip install graphifyy==0.9.25
+GRAPHIFY_REQUIRED=1 ./scripts/check-graph.sh
+```
+
+Without it the script skips rather than failing, so you only need it when changing
+`.graphifyignore` or the graph check itself. CI always enforces it.
+
 A check that did not run is not a check that passed. Record it as `not run — reason` rather
 than leaving the row blank.
 
