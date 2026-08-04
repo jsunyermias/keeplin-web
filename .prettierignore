@@ -1,0 +1,10 @@
+dist/
+coverage/
+node_modules/
+graphify-out/
+package-lock.json
+docs/context-manifest.json
+
+# Companion documents embed source verbatim. Reformatting them would rewrite the
+# fences that scripts/sync-companion-code keeps byte-identical to the source.
+*.md
