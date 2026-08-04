@@ -61,16 +61,16 @@ has no published version yet.
 - `AGENTS.md` (canonical contract), `CLAUDE.md`, `CONTRIBUTING.md`, `README.md`,
   `ARCHITECTURE.md`, `SECURITY.md`, AGPL-3.0-or-later `LICENSE`.
 - `docs/adr/` with the lifecycle, registry, template and
-  [ADR 0001 — Companion contract for TypeScript sources](docs/adr/0001-companion-contract-for-typescript.md)
-  (**proposed**; awaiting maintainer acceptance).
+  [ADR 0001 — Companion contract for TypeScript sources](docs/adr/0001-companion-contract-for-typescript.md),
+  accepted by the maintainer.
 - `docs/cross-repo-contracts.txt` pinning `sync-change-envelope`.
 - `docs/review-debt.md`, `.github/` templates and the CI workflow.
 
 ### Notes
 
-- ADR 0001 is `proposed`, not accepted. The scaffolding implements the contract it
-  describes so the decision can be reviewed against working tooling; if it is rejected or
-  amended, the template, the tooling and the shell check change with it.
+- ADR 0001 is **accepted**. The companion contract, its TypeScript grammar port and the
+  divergences from `keeplin`'s v2.5.0 template are settled: amend them by writing a
+  superseding ADR, not by editing 0001 to match later code.
 - **The daemon must be same-origin.** `keeplin-daemon` sends no CORS headers, so a browser
   on another origin has every request to it blocked. Development goes through the Vite
   proxy; production requires the built assets and the daemon behind one origin. Verified in

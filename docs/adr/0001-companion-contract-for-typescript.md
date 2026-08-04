@@ -1,11 +1,11 @@
 # 0001 — Companion contract for TypeScript sources
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-08-04
 - Decision owners: repository maintainer
 - Scope: keeplin-web
 - Issue: repository bootstrap — "estructura de directorios y archivos para el frontend web"
-- Acceptance PR: link once the ADR is accepted
+- Acceptance PR: [keeplin-web#2](https://github.com/jsunyermias/keeplin-web/pull/2) (accepted); introduced by [keeplin-web#1](https://github.com/jsunyermias/keeplin-web/pull/1)
 - Supersedes: none
 - Superseded by: none
 

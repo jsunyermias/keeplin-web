@@ -57,10 +57,9 @@ duplicating a decision.
 
 | # | Title | Status | Date |
 |---|-------|--------|------|
-| [0001](0001-companion-contract-for-typescript.md) | Companion contract for TypeScript sources | proposed | 2026-08-04 |
+| [0001](0001-companion-contract-for-typescript.md) | Companion contract for TypeScript sources | accepted | 2026-08-04 |
 
-ADR 0001 is `proposed`. The repository-bootstrapping pull request implements the contract
-it describes so that the decision can be reviewed against working tooling rather than in
-the abstract; the decision itself is not settled until the maintainer accepts it. If it is
-rejected or amended, `docs/templates/source-module.md`, `scripts/companion_tool.py` and
-`scripts/check-docs.sh` change with it.
+ADR 0001 was written alongside the repository bootstrap so the decision could be reviewed
+against working tooling rather than in the abstract, and accepted by the maintainer once
+that tooling was in `main`. Its decision body is now historical record: amend the contract
+by writing a superseding ADR, not by editing this one to match later code.
