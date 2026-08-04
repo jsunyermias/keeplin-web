@@ -75,6 +75,21 @@ has no published version yet.
   `knowledge-graph-<commit SHA>` artifact, with `graphifyy` pinned to 0.9.25.
 - `.claude/settings.example.json` with the optional, self-disabling Graphify hooks.
 
+**Review loop**
+
+- Adopted `jsunyermias/keeplin`'s mechanical convergence rule by reference —
+  [ADR 0002](docs/adr/0002-adopt-the-keeplin-review-loop.md) links keeplin ADRs 0004–0014 as
+  canonical rather than duplicating them.
+- `AGENTS.md` now defines convergence as a computed condition: required checks green and no
+  reified finding open. A finding blocks only when it names something that fails mechanically;
+  everything else is advisory and recorded.
+- `.github/pull_request_template.md` carries a review ledger and a round log.
+- `docs/review-stalls.md` records a loop that stopped making progress, the way
+  `docs/review-debt.md` records deferred review.
+- `scripts/check-bounded-history.py` requires the exact bounded-history anchor in every
+  enrolled surface, with mutation tests in `scripts/tests/test_bounded_history.py`.
+- `scripts/check-docs.sh` gains check 10 (review-ledger row states) and check 11 (the anchor).
+
 ### Notes
 
 - ADR 0001 is **accepted**. The companion contract, its TypeScript grammar port and the
@@ -89,6 +104,10 @@ has no published version yet.
 - HTTP Basic credentials cannot be attached to a browser WebSocket handshake; see
   `SECURITY.md`.
 - No automated dependency audit runs in CI yet.
+- **Convergence is adopted as policy but not yet enforced here.** `keeplin` runs a
+  default-branch evaluator; this repository does not have it yet. ADR 0002 records why it is
+  staged: `keeplin`'s own register currently shows an exitless `GENESIS` stall, and a
+  repository starting from an empty journal would reproduce it.
 - The graph check is optional locally and enforced in CI: without `GRAPHIFY_REQUIRED=1` it
   skips when Graphify is absent, so no contributor is required to install it.
 

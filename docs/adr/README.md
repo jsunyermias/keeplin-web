@@ -58,6 +58,7 @@ duplicating a decision.
 | # | Title | Status | Date |
 |---|-------|--------|------|
 | [0001](0001-companion-contract-for-typescript.md) | Companion contract for TypeScript sources | accepted | 2026-08-04 |
+| [0002](0002-adopt-the-keeplin-review-loop.md) | Adopt keeplin's mechanical review-loop convergence | proposed | 2026-08-04 |
 
 ADR 0001 was written alongside the repository bootstrap so the decision could be reviewed
 against working tooling rather than in the abstract, and accepted by the maintainer once

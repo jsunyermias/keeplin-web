@@ -32,6 +32,8 @@ structural checks, followed by two whole-repository checks delegated to Python:
 | 7 | no comment lines but `// md:` markers | RULE 9 |
 | 8 | `sync-companion-code --check` (exact fences, containers, coverage) | RULE 7 |
 | 9 | `context-pack manifest --check` (manifest and cross-repo registry current) | provenance |
+| 10 | review-ledger rows carry one of four states | ADR 0002 |
+| 11 | every enrolled surface carries the bounded-history anchor | ADR 0002 |
 
 **Why checks 1–7 remain, given that check 8 subsumes most of them.** The redundancy is
 deliberate and is inherited from `jsunyermias/keeplin`. Checks 1–7 are plain `grep`/`awk`
@@ -79,6 +81,9 @@ worth its own marker.
 #      first child or before the first marker; supported shell sources use exact
 #      '# md:'/bash pairs; write-mode sync preserves bytes outside valid fences
 #   9. the generated context manifest is current.
+#  10. review-ledger rows use exactly one of the four states defined by AGENTS.md.
+#  11. every manually enrolled journal-policy surface carries the exact bounded-history
+#      anchor as a standalone line (delegated to scripts/check-bounded-history.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -162,6 +167,24 @@ if ! ./scripts/context-pack manifest --check; then
   fail=1
 fi
 
+# 10. A review-ledger row may only carry one of the four states AGENTS.md defines. A typo
+#     would otherwise read as a state nothing recognizes, and a finding could sit in it
+#     forever without ever being open.
+while IFS= read -r row; do
+  state=$(awk -F'|' '{ value=$5; gsub(/^[[:space:]]+|[[:space:]]+$/, "", value); print tolower(value) }' <<<"$row")
+  case "$state" in
+    open|resolved|dismissed|advisory) ;;
+    *) err "INVALID review-ledger state '$state' (allowed: open, resolved, dismissed, advisory): $row" ;;
+  esac
+done < <(grep -RhsE '^\|[[:space:]]*F-[0-9]{3,}[[:space:]]*\|' --include='*.md' . \
+  --exclude-dir=.git --exclude-dir=graphify-out --exclude-dir=node_modules --exclude-dir=dist || true)
+
+# 11. Every enrolled journal-policy surface must carry the exact anchor. Delegated so the
+#     fixed enrolment and the line-equality rule can be exercised against fixtures.
+if ! ./scripts/check-bounded-history.py; then
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   echo
   echo "Every supported source needs a mechanically faithful companion:"
@@ -199,6 +222,14 @@ Details that are easy to get wrong when editing it:
   alternative is a shell-level TypeScript parser.
 - **The two delegated checks are not short-circuited.** Each assigns `fail=1` rather than
   exiting, so a stale manifest and a stale fence are reported together.
+- **Check 10's `awk -F'|'`** reads the fifth pipe-delimited field, which is the `State` column
+  of the review ledger — the leading `|` makes field 1 empty, so `State` is field 5, not 4.
+  The row pattern requires `F-` followed by at least three digits, which is the ledger's own
+  ID namespace; a table that happens to have five columns is not matched unless its first cell
+  looks like a finding ID.
+- **Check 11 delegates** rather than grepping inline. The rule is line equality against an
+  exact anchor, and the enrolment is a fixed list — both are worth exercising against fixture
+  trees, which a shell grep cannot be. `scripts/tests/test_bounded_history.py` does that.
 
 **Dependencies** —
 - `scripts/sync-companion-code` — check 8; expects: `--check` performs no writes, exits
@@ -247,6 +278,9 @@ elsewhere)
 - The `-prune` list stays in step with `.gitignore`.
 - Only ```ts and ```tsx fences participate in the elision check.
 - The only comment lines permitted in a source are `// md:` markers.
+- A review-ledger state outside `open`/`resolved`/`dismissed`/`advisory` fails; a typo must not
+  read as a state nothing recognizes.
+- The bounded-history anchor is matched as a whole line. A near-miss is a failure, not a pass.
 - A non-zero exit means the contract is broken; there is no warning level.
 
 ---

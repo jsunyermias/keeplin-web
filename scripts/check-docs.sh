@@ -20,6 +20,9 @@
 #      first child or before the first marker; supported shell sources use exact
 #      '# md:'/bash pairs; write-mode sync preserves bytes outside valid fences
 #   9. the generated context manifest is current.
+#  10. review-ledger rows use exactly one of the four states defined by AGENTS.md.
+#  11. every manually enrolled journal-policy surface carries the exact bounded-history
+#      anchor as a standalone line (delegated to scripts/check-bounded-history.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -100,6 +103,24 @@ fi
 
 # 9. Context provenance and pack routing must describe the current companions.
 if ! ./scripts/context-pack manifest --check; then
+  fail=1
+fi
+
+# 10. A review-ledger row may only carry one of the four states AGENTS.md defines. A typo
+#     would otherwise read as a state nothing recognizes, and a finding could sit in it
+#     forever without ever being open.
+while IFS= read -r row; do
+  state=$(awk -F'|' '{ value=$5; gsub(/^[[:space:]]+|[[:space:]]+$/, "", value); print tolower(value) }' <<<"$row")
+  case "$state" in
+    open|resolved|dismissed|advisory) ;;
+    *) err "INVALID review-ledger state '$state' (allowed: open, resolved, dismissed, advisory): $row" ;;
+  esac
+done < <(grep -RhsE '^\|[[:space:]]*F-[0-9]{3,}[[:space:]]*\|' --include='*.md' . \
+  --exclude-dir=.git --exclude-dir=graphify-out --exclude-dir=node_modules --exclude-dir=dist || true)
+
+# 11. Every enrolled journal-policy surface must carry the exact anchor. Delegated so the
+#     fixed enrolment and the line-equality rule can be exercised against fixtures.
+if ! ./scripts/check-bounded-history.py; then
   fail=1
 fi
 

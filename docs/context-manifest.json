@@ -54,6 +54,16 @@
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
+            "value": "A review-ledger state outside `open`/`resolved`/`dismissed`/`advisory` fails; a typo must not read as a state nothing recognizes."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The bounded-history anchor is matched as a whole line. A near-miss is a failure, not a pass."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
             "value": "A non-zero exit means the contract is broken; there is no warning level."
           },
           {
