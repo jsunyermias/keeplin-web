@@ -56,18 +56,29 @@ vacuous.
 A `permissions:` block can only narrow what the repository already allows; it can never raise
 the repository-level maximum set in Settings → Actions → General.
 
-An earlier version of this companion went further and claimed the repository *must* already be
-on *Read and write permissions*, reasoning backwards from the canary's `GET` returning 200. The
-independent review of PR #6 caught that this contradicted ADR 0002, which lists that same
-setting as a future step — and it was right that both could not be true.
+**The repository is set to *Read and write permissions*** — confirmed by the maintainer on
+2026-08-04, closing finding F-006 of the PR #6 review.
 
-The claim was mine and it was unsound. A 200 on that `GET` does not establish which scope was
-granted: check-run reads are not necessarily gated on `checks: read` alone, so the observation
-is consistent with several repository settings. **The repository's actual Actions permission
-setting is not established by anything in this repository**, and neither this file nor ADR 0002
-should assert it. If the maintainer confirms the setting, record it here; until then it is
-unknown, and the honest reading of stage 3 is that its permission step may already be
-satisfied.
+The route to that answer is worth keeping, because the first attempt was wrong. An earlier
+version of this companion asserted the same conclusion by reasoning backwards from the canary's
+`GET` returning 200. The review caught that this contradicted ADR 0002, which listed the setting
+as a future step, and was right that both could not be true. The inference was also unsound on
+its own terms: a 200 there does not establish which scope was granted, since check-run reads are
+not necessarily gated on `checks: read` alone. The conclusion happened to be correct; the
+evidence did not support it. Recorded because a right answer reached the wrong way is worth
+exactly as much as a wrong one the next time the question comes up.
+
+Two consequences:
+
+- **Stage 3's permission step is already satisfied.** ADR 0002 lists it as something to confirm
+  rather than something to change.
+- **The repository maximum is permissive, so every workflow must narrow it explicitly.** A
+  workflow here that omits a `permissions:` block gets a write-scoped token by default. That is
+  not left to discipline: the ported test `every pull-request workflow is explicitly read-only
+  and carries the 403 canary` reads every `.github/workflows/*.yml` that triggers on
+  `pull_request`, requires a top-level `permissions:` block, and fails on any `write` scope in
+  it. It runs here — it is not one of the 15 skipped tests — so the mitigation for the permissive
+  default is mechanical rather than remembered.
 
 ### The permission canary
 

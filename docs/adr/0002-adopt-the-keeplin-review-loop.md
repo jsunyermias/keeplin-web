@@ -140,9 +140,9 @@ equal the list length — so a re-port that renames a test fails instead of skip
 
 **Stage 3 — the workflow and its configuration.** The maintainer ports
 `review-loop-evaluator.yml`, creates the `CI_WORKFLOW_ID` variable (`326858296`) in the same
-change, confirms Settings → Actions → General allows the permissions the workflow declares, and
-adds `Review loop converged` to the required checks. **Do not take this step while the genesis
-problem below is open.**
+change, and adds `Review loop converged` to the required checks. The permission prerequisite is
+already met: Settings → Actions → General is *Read and write permissions*, confirmed by the
+maintainer on 2026-08-04. **Do not take this step while the genesis problem below is open.**
 
 Invariants this establishes:
 
@@ -209,9 +209,13 @@ thing that would actually run is not here.
 - *Branch protection is still uncoupled.* Check 13 asserts that `REQUIRED_JOBS` and `ci.yml`
   agree, but the third copy of those job names lives in Settings → Branches, which is
   configuration rather than a file. Nothing in the repository can read it.
-- *The repository's Actions permission setting is unknown.* It is not established by anything
-  here, and an earlier draft of `ci.yml.md` wrongly inferred it from a green request. Stage 3's
-  permission step may already be satisfied; nobody in this repository can tell.
+- *The repository maximum is permissive.* Settings → Actions → General is *Read and write
+  permissions*, so any workflow added here without an explicit `permissions:` block receives a
+  write-scoped token. The mitigation is mechanical rather than remembered — the ported test
+  `every pull-request workflow is explicitly read-only and carries the 403 canary` fails on any
+  `write` scope in a pull-request workflow, and it runs here — but it covers only workflows
+  triggered by `pull_request`. A `push`- or `schedule`-only workflow added later is not checked
+  by it.
 
 ## Compatibility, migration, and rollback
 
