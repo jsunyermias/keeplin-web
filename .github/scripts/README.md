@@ -7,29 +7,36 @@
 > rather than an adaptation. The marker constants keep their `keeplin-` prefix for the same
 > reason — they are protocol identifiers, not repository names. `keeplin`'s
 > `check-review-governance.js` is **not** ported: this repository has no equivalent
-> template-path checker. This file and `review-loop-evaluator.yml.md` are the only two prose
-> divergences; the `.js` files are in `.prettierignore` so a formatter pass cannot quietly end
-> the byte-identity that makes upstream drift measurable with `diff`.
+> template-path checker. This file is the only prose divergence.
+>
+> The identity is **checked, not asserted**: `.github/scripts/ported-from-keeplin.sha256` pins
+> each file's SHA-256, taken from `keeplin`'s own blobs rather than from these copies, and
+> `scripts/check-ported-files.py` verifies them as check 12 of `scripts/check-docs.sh`. The files
+> are also in `.prettierignore`, so a formatter pass cannot break the property before that check
+> notices. **Do not edit them here** — change them upstream, re-port, and regenerate the
+> manifest from the new commit.
 >
 > `.github/scripts/package.json` pins `"type": "commonjs"` for this directory. The repository
 > root declares `"type": "module"` for the application, which would otherwise load these
 > CommonJS files as ES modules and fail on `require`.
 >
-> **The evaluator is installed here but not armed.** `.github/workflows/review-loop-evaluator.yml`
-> accepts a triggering run only when its API-reported workflow ID equals the `CI_WORKFLOW_ID`
-> repository variable. That variable does not exist in `keeplin-web`, so nothing is accepted, no
-> journal record is written and no `Review loop converged` check is reported. This document
-> therefore describes behaviour that is specified and unit-tested here, but has never executed
-> against a real pull request in this repository.
+> **Nothing here runs.** `check-review-loop.js` is a library, and `keeplin-web` has no workflow
+> that executes it: `.github/workflows/review-loop-evaluator.yml` is deliberately **not** in this
+> repository. A workflow file on the default branch is executable by definition, so it cannot be
+> shipped "switched off" — with no `CI_WORKFLOW_ID` variable it would fail on every CI
+> completion, which is an alarm rather than an unarmed gate.
 > [ADR 0002](../../docs/adr/0002-adopt-the-keeplin-review-loop.md) records why, and what must be
-> answered before the variable is created.
+> answered before it arrives. Everything below therefore describes behaviour that is specified
+> and unit-tested here, but has never executed against a real pull request in this repository.
 >
 > `REQUIRED_JOBS` is `["Check, Test & Lint", "Knowledge graph up to date"]` in both
 > repositories. That is not an adaptation — it is the literal ported value, which happens to
 > match `keeplin-web`'s own CI job names because this repository's workflow was written against
 > `keeplin`'s. The coincidence is what let the file be copied unmodified, and it is fragile:
-> renaming a job in `.github/workflows/ci.yml` silently breaks the evaluator with no compiler,
-> no test and no red check to say so.
+> renaming a job in `.github/workflows/ci.yml` would break an armed evaluator with no compiler
+> and no red check to say so — it would simply wait forever, indistinguishably from a real
+> stall. `scripts/check-required-jobs.py` asserts the coupling as check 13, from outside the
+> copied file.
 
 `check-review-loop.js` enforces the loop's termination condition from
 [keeplin ADR 0008](https://github.com/jsunyermias/keeplin/blob/main/docs/adr/0008-trusted-evaluator-verified-disposal-and-a-bounded-history-claim.md): a pull request converges

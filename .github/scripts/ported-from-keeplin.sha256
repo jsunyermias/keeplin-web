@@ -1,0 +1,19 @@
+# SHA-256 of each file ported verbatim from jsunyermias/keeplin.
+#
+# Generated from keeplin's own blobs at the pinned commit, NOT from the copies in
+# this repository. A hash taken from the copy would prove only that the copy has
+# not changed since someone hashed it, which is what an author already asserts by
+# committing. Taken from upstream, it also proves the copy never differed.
+#
+# Verified by scripts/check-ported-files.py, which runs in check:tooling and CI.
+#
+# upstream: jsunyermias/keeplin
+# commit: be18dd451835f045acb41948926d14d32078db88
+#
+# Updating this file is a deliberate re-port, not maintenance: change the commit,
+# regenerate every hash from that commit, and say in the pull request what moved
+# upstream and why this repository is taking it.
+
+48162dcd4bbc6a0374553d014588d2084e7eaf10f202f2c5e500cd9b4d5dd78c  .github/scripts/check-review-loop.js
+f4c7f2acde6d7bebc8e72014e484cfc4300706a807349a91df1a681b159f4393  .github/scripts/check-review-loop.test.js
+0d681682326583120e28e43783a6aa84dc8ce4eb8f46ccf49e1a24e34d2bd35f  .github/scripts/check-review-loop-recovery.js

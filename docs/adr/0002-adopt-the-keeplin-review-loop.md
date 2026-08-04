@@ -51,8 +51,19 @@ the newest record; the evaluator then reads the shorter prefix as though that ro
 happened, and a finding whose reification was established only in the deleted record can
 converge advisory.
 
-`scripts/check-bounded-history.py` exists so that limitation cannot be quietly dropped from the
-documents that state it.
+`scripts/check-bounded-history.py` requires the anchor sentence — which states the limitation
+rather than merely marking it — in every enrolled surface, and requires each surface to say
+something further about truncation elsewhere.
+
+An earlier version of this ADR claimed the checker existed "so that limitation cannot be quietly
+dropped". An independent review showed that overstated it: the original check would have passed
+a document reduced to the anchor line alone. The correction has two halves. The reviewer's
+framing was that the anchor is an empty seal certifying vanished content — that part is not
+right, because the anchor is itself a statement of the limitation. What the original check
+genuinely failed to protect is the *explanation*: the surrounding prose that says why the
+limitation exists and what an operator should do about it. The second assertion protects that,
+and buys a bar rather than a guarantee — "delete everything but one line" becomes "delete
+everything but two lines".
 
 ## Options considered
 
@@ -65,13 +76,14 @@ repository" rule exists to prevent.
 
 **C. Adopt by reference, in stages.** This ADR adopts the decisions and links them; the
 policy, the ledger, the stall register and the bounded-history checker land first; the
-evaluator lands as a second change, **installed but not armed**; arming it is a third step the
-maintainer takes once the genesis problem below has an answer. Chosen.
+evaluator's library lands as a second change, without the workflow that would run it; the
+workflow and its configuration are a third step the maintainer takes once the genesis problem
+below has an answer. Chosen.
 
 **D. Adopt, port the evaluator, and arm it in one change.** Rejected on evidence, not on
-principle — see *Consequences*. Note that this option is about *arming*, not porting: code
-that is present and inert cannot enter an exitless state, so the two are separable and this
-ADR separates them.
+principle — see *Consequences*. Note that this option is about *arming*, not porting: a library
+nothing executes cannot enter an exitless state, so the two are separable and this ADR separates
+them. Where the line falls is decided in stage 2: a workflow file is not separable this way.
 
 ## Decision and justification
 
@@ -87,32 +99,50 @@ Adoption is staged:
 - `.github/pull_request_template.md` carries the review ledger and round log.
 - `docs/review-stalls.md` is the stall register, alongside `docs/review-debt.md`.
 - `scripts/check-bounded-history.py` mechanically requires the bounded-history anchor in every
-  enrolled surface, and `scripts/check-docs.sh` gains it as check 12 plus a check 11 that
+  enrolled surface, and `scripts/check-docs.sh` gains it as check 11, plus a check 10 that
   validates ledger row states.
 
-**Stage 2 — the machinery, inert (second change).** `.github/scripts/check-review-loop.js`,
-its 139 tests, `check-review-loop-recovery.js`, `.github/scripts/README.md` and
-`.github/workflows/review-loop-evaluator.yml` are ported from `jsunyermias/keeplin`
-**byte-for-byte**, except the README, which is adapted because this repository has no
-`check-review-governance.js`. `ci.yml` gains the permission canary that asserts the platform
-assumption the evaluator's trust model rests on, and runs the evaluator's tests as its last
-step. `.github/scripts/README.md` joins the bounded-history anchor's enrolled surfaces, so the
-document that explains the evaluator carries the limitation on what its journal proves.
+**Stage 2 — the evaluator's library and its tests (second change).**
+`.github/scripts/check-review-loop.js`, its 139 tests and `check-review-loop-recovery.js` are
+ported from `jsunyermias/keeplin` **byte-for-byte**, alongside an adapted
+`.github/scripts/README.md` (this repository has no `check-review-governance.js`). `ci.yml`
+gains the permission canary that asserts the platform assumption the evaluator's trust model
+rests on, and runs the evaluator's tests as its last step. `.github/scripts/README.md` joins the
+bounded-history anchor's enrolled surfaces, so the document that explains the evaluator carries
+the limitation on what its journal proves.
 
 Verbatim copying is the decision, not an accident of convenience. Nothing mechanical links the
 two copies, so any edit made while porting becomes a permanent divergence that no check will
-ever report. A byte-identical copy can at least be compared with `diff`.
+ever report. `scripts/check-ported-files.py` turns that from an author's claim into a check: it
+hashes each file against `keeplin`'s own blobs at the pinned commit, so a copy that was never
+identical fails as loudly as one that stops being identical.
 
-The evaluator is **inert on arrival**: it triggers on `workflow_run` and accepts a run only
-from the workflow whose numeric ID equals the `CI_WORKFLOW_ID` repository variable. That
-variable does not exist, so no run is ever accepted, no journal record is ever written, and no
-check named `Review loop converged` is ever reported. The gate is installed and switched off.
+**`.github/workflows/review-loop-evaluator.yml` is deliberately NOT in stage 2.** An earlier
+draft included it and described the result as "installed but switched off". That was wrong, and
+an independent review's question about the unarmed behaviour exposed it. A library file is inert
+because nothing executes it; a workflow file on the default branch is executable *by
+definition*. Once merged, that workflow would listen for every CI completion, reach its
+`CI_WORKFLOW_ID` guard, find no variable, and call `core.setFailed` — a red run on every pull
+request, forever. Not a switched-off gate: a permanent alarm.
 
-**Stage 3 — arming it (not a code change).** The maintainer creates the `CI_WORKFLOW_ID`
-variable, sets Settings → Actions → General to *Read and write permissions* (a `permissions:`
-block can only narrow from the repository maximum, never raise it), and adds `Review loop
-converged` to the required checks. **Do not take this step while the genesis problem below is
-open.**
+The distinction generalizes and is worth stating as a rule: **`.github/scripts/` can be staged;
+`.github/workflows/` cannot.** Anything under `workflows/` arrives armed or does not arrive.
+
+**The port is less divisible than this staging assumes, and the cost is named.** Removing the
+workflow broke 15 of the evaluator's 139 tests, because they read the workflow file and assert
+its permission set, its trigger filtering, its concurrency bound and its refusal to interpolate
+pull-request content. `keeplin`'s suite treats the workflow as part of the unit under test.
+Those 15 are skipped by exact name in
+`.github/scripts/tests-requiring-the-evaluator-workflow.txt`; their subject is absent, so
+skipping is correct rather than convenient, but the security properties they pin are
+**unverified in this repository** until stage 3. CI asserts the arithmetic — total minus run must
+equal the list length — so a re-port that renames a test fails instead of skipping nothing.
+
+**Stage 3 — the workflow and its configuration.** The maintainer ports
+`review-loop-evaluator.yml`, creates the `CI_WORKFLOW_ID` variable (`326858296`) in the same
+change, confirms Settings → Actions → General allows the permissions the workflow declares, and
+adds `Review loop converged` to the required checks. **Do not take this step while the genesis
+problem below is open.**
 
 Invariants this establishes:
 
@@ -143,15 +173,18 @@ it. `keeplin-web`'s journal is empty. Arming the evaluator today would therefore
 state with no exit available to the author, on every pull request, and the only escape would be
 to remove the gate again.
 
-**Why stage 2 lands anyway.** Shipping the machinery inert costs nothing and buys three things
-that waiting does not. The port is reviewable now, against `keeplin`'s current files, rather
-than against whatever they have drifted into by the time the blocker clears — a verbatim
-`diff` is only cheap while the two are contemporaries. The 139 tests run in CI from today, so a
-future edit to the evaluator is caught by this repository's own checks instead of by nobody.
-And the permission canary is useful on its own: the platform assumption it asserts is worth
-knowing about whether or not the evaluator consumes it. The cost is one inert workflow file,
-and a reader who must be told plainly that it is inert — which `docs/review-stalls.md`,
-`.github/scripts/README.md` and this ADR all do.
+**Why stage 2 lands anyway.** Shipping the library costs nothing and buys three things that
+waiting does not. The port is reviewable now, against `keeplin`'s current files, rather than
+against whatever they have drifted into by the time the blocker clears — a verbatim `diff` is
+only cheap while the two are contemporaries, and check 12 now pins the comparison to a named
+commit instead of an author's recollection. The 139 tests run in CI from today, so a future edit
+to the evaluator is caught by this repository's own checks instead of by nobody. And the
+permission canary is useful on its own: the platform assumption it asserts is worth knowing
+about whether or not an evaluator consumes it.
+
+The cost is a reader who sees governance machinery and reasonably assumes it governs something.
+That cost is paid in prose, and prose is a weak mitigation — but it is bounded, because the
+thing that would actually run is not here.
 
 **Residual risks.**
 
@@ -163,21 +196,27 @@ and a reader who must be told plainly that it is inert — which `docs/review-st
 - *The anchor is a raw line match.* An anchor inside a fenced block or an HTML comment
   satisfies it. That is deliberate — the checker makes no rendered-visibility claim — but it
   means the anchor can be present and invisible to a reader.
-- *An inert gate reads as an active one.* A reader who sees `review-loop-evaluator.yml` in
-  `.github/workflows/` has every reason to assume the loop is enforced. Mitigated by prose in
-  three documents and by nothing mechanical: no check asserts that the evaluator is still
-  unarmed, and none could usefully, since arming it is the intended end state.
-- *The verbatim copy will drift.* `keeplin` will change its evaluator and nothing here will
-  notice. The mitigation is that the copy is byte-identical today, so the drift is always
-  measurable by `diff` — but measuring it requires someone to decide to look.
-- *Two more couplings with no compiler.* The evaluator's accepted workflow ID must match
-  `ci.yml`'s allocated ID, and its required-job list must match `ci.yml`'s job names. Both are
-  strings; both fail silently by accepting nothing rather than by going red.
+- *A library nobody runs reads as machinery that works.* A reader who sees
+  `.github/scripts/check-review-loop.js` and 139 passing tests may conclude the loop is
+  enforced. It is not: nothing in this repository executes that file. Mitigated by prose in
+  three documents and by nothing mechanical. Keeping the workflow out of the repository is what
+  makes the claim structurally true rather than merely asserted.
+- *Upstream drift is still undetected.* `scripts/check-ported-files.py` pins the copy against
+  `keeplin` at a fixed commit, so local drift now fails a check. It says nothing about `keeplin`
+  moving on: a passing check means "identical to `be18dd4`", never "up to date". Closing that
+  needs a scheduled job that fetches and diffs — proposed in the PR #6 review, not built here,
+  and a different mechanism with different failure modes.
+- *Branch protection is still uncoupled.* Check 13 asserts that `REQUIRED_JOBS` and `ci.yml`
+  agree, but the third copy of those job names lives in Settings → Branches, which is
+  configuration rather than a file. Nothing in the repository can read it.
+- *The repository's Actions permission setting is unknown.* It is not established by anything
+  here, and an earlier draft of `ci.yml.md` wrongly inferred it from a green request. Stage 3's
+  permission step may already be satisfied; nobody in this repository can tell.
 
 ## Compatibility, migration, and rollback
 
 No wire, format or runtime impact: this change touches governance documents, one checker, CI
-configuration and one inert workflow. Nothing an external system observes changes, and no
+configuration and one unexecuted library. Nothing an external system observes changes, and no
 application code is affected. `src/` is untouched by both stages.
 
 Migration is not applicable — there is no existing ledger or journal to convert. The first pull
@@ -186,11 +225,11 @@ request opened after stage 1 carries the new template sections.
 Rollback of stage 1 is total and cheap: remove checks 11 and 12 from `scripts/check-docs.sh`,
 delete `scripts/check-bounded-history.py` and its tests, and revert the three documents.
 
-Rollback of stage 2 is cheaper still, because the machinery is inert. Deleting
-`.github/scripts/` and `.github/workflows/review-loop-evaluator.yml` and reverting `ci.yml`
-leaves no residue: no journal was written, no check was reported, and no pull request depended
-on either. The only coupled edit is dropping `.github/scripts/README.md` from
-`check-bounded-history.py`'s enrolled surfaces and from its tests.
+Rollback of stage 2 is cheaper still, because nothing executes what it adds. Deleting
+`.github/scripts/` and reverting `ci.yml` leaves no residue: no journal was written, no check was
+reported, and no pull request depended on either. The coupled edits are dropping
+`.github/scripts/README.md` from `check-bounded-history.py`'s enrolled surfaces, and removing
+checks 12 and 13 with their manifest and tests.
 
 Rollback after stage 3 is the expensive one, and is not this change's to describe: journal
 comments then exist on pull requests, and removing the required check makes previously blocked
@@ -206,14 +245,20 @@ pull requests mergeable without recording why.
   gutted in turn, confirming it fails closed per surface rather than only in aggregate.
 - `node --test .github/scripts/check-review-loop.test.js` — the evaluator's own 139 tests, run
   locally and as the last step of the `check` job.
-- **Verbatim-copy check performed:** `check-review-loop.js`, `check-review-loop.test.js`,
-  `check-review-loop-recovery.js` and `review-loop-evaluator.yml` were compared byte-for-byte
+- `./scripts/check-ported-files.py` — check 12, with mutation tests over a single appended byte,
+  each file replaced in turn, a missing file, a missing manifest, a comments-only manifest, a
+  malformed line and a well-formed but wrong hash.
+- `./scripts/check-required-jobs.py` — check 13, with mutation tests over each required job
+  renamed in turn, a workflow with no job names, an evaluator without the literal, and a
+  step-name trap.
+- **Verbatim-copy check performed, and now mechanized:** the three `.js` files were compared
   against `jsunyermias/keeplin` at commit
   [`be18dd4`](https://github.com/jsunyermias/keeplin/commit/be18dd451835f045acb41948926d14d32078db88)
-  and are identical. That SHA is the baseline any future `diff` should use. `README.md` and
-  `review-loop-evaluator.yml.md` are the two deliberate divergences, both described above; the
-  three copied `.js` files are listed in `.prettierignore` so a formatter pass cannot silently
-  destroy the property.
+  and are identical. The hashes in `.github/scripts/ported-from-keeplin.sha256` are taken from
+  `keeplin`'s blobs rather than from the copies, so they also disprove the copy having been
+  wrong on arrival — which a manifest generated from the copy could not do. `README.md` is the
+  one deliberate divergence; the copies are also in `.prettierignore` so a formatter pass cannot
+  destroy the property before check 12 notices.
 - Not verifiable here, and stated rather than assumed: **nothing tests that the evaluator works
   against this repository.** Its 139 tests are unit tests over fixtures; they pass identically
   in a repository where the evaluator has never run. The first real evidence arrives only at

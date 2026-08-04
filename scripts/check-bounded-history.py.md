@@ -14,11 +14,32 @@ The script itself is covered by tests: `npm run check:tooling` runs
 
 Nothing. It is a checker, invoked as check 11 of `scripts/check-docs.sh`.
 
-It requires one exact line — the **bounded-history anchor** — to appear in every enrolled
-document:
+It makes two assertions about every enrolled document. First, that one exact line — the
+**bounded-history anchor** — appears in it:
 
 > Bounded-history anchor: terminal truncation can erase reification history and enable advisory
 > convergence.
+
+Second, that some *other* line in the same document also discusses truncation.
+
+### Why the second assertion exists
+
+An independent review of PR #6 found that the first assertion alone does not protect what
+[ADR 0002](../docs/adr/0002-adopt-the-keeplin-review-loop.md) claimed it protects. Every
+explanatory paragraph could be deleted while the anchor survived, and the check would stay
+green — certifying a limitation the document no longer explained. Worse, the test suite pinned
+the harmless direction (canonical sentence without the anchor → fail) and left the damaging one
+unpinned.
+
+The finding was accepted with one correction to its reasoning. The anchor is not a content-free
+marker: it is a sentence that *states* the limitation, so a document reduced to the anchor alone
+still carries the claim. What vanishes is the explanation — why the limitation exists, what it
+means for the threat model, what an operator should do about it.
+
+So the second assertion protects the explanation, and the checker now says so rather than
+letting the ADR overstate it. Be clear about what it buys: it raises "delete everything but one
+line" to "delete everything but two lines". It cannot judge whether the surviving prose is
+correct, complete, or even about this limitation.
 
 ## Why a checker exists for one sentence
 
@@ -68,19 +89,26 @@ Discovery — "every file mentioning the digest chain" — would be the wrong tr
 documents that merely reference the mechanism, and every new mention would break CI until its
 author pasted a sentence they did not need. A short, explicit list is auditable.
 
-### Enrolment differs from `keeplin`'s, on purpose
+### Enrolment now matches `keeplin`'s three surfaces
 
-`keeplin` enrols three surfaces; this repository enrols two. The third,
-`.github/scripts/README.md`, documents the evaluator, which is not here yet — see
-[ADR 0002](../docs/adr/0002-adopt-the-keeplin-review-loop.md). It joins `SURFACES` in the same
-change that brings the evaluator, and `test_bounded_history.py` pins the current enrolment so
-that adding the file without enrolling it fails.
+`.github/scripts/README.md` joined `SURFACES` in the change that ported the evaluator's library,
+so the document explaining the evaluator carries the limitation on what its journal proves.
+`test_bounded_history.py` pins the enrolment against the checker's own literal list, so the two
+cannot drift.
+
+### The explanation requirement is not a second fixed string
+
+Only the anchor is byte-pinned. The prose around it is checked for a substring (`truncat`),
+deliberately: pinning a second exact sentence would fail today, because the three surfaces word
+the limitation differently and should — `AGENTS.md` states it as a contract rule, the evaluator
+README as a threat-model bound, `docs/review-stalls.md` as an operational consequence. A test
+pins that free wording passes.
 
 ### It fails closed, per surface
 
-A missing file, an unreadable file and a file without the anchor are three distinct failures,
-each reported with the surface that caused it. A test gutts each surface in turn to confirm the
-check does not merely pass in aggregate.
+A missing file, an unreadable file, a file without the anchor and a file with the anchor but no
+explanation are four distinct failures, each reported with the surface that caused it. A test
+guts each surface in turn to confirm the check does not merely pass in aggregate.
 
 ## Cross-file couplings
 
@@ -88,6 +116,9 @@ check does not merely pass in aggregate.
   the whole mechanism; there is deliberately no fuzzy match.
 - `SURFACES` must list every document that states the bounded-history limitation. Nothing
   enforces the converse — a document can state it without being enrolled.
+- `CLAIM` (`truncat`) must stay a substring the three surfaces genuinely use. Narrowing it to a
+  full sentence would break them; widening it to something they all contain incidentally would
+  make the second assertion vacuous.
 - `scripts/check-docs.sh` invokes this as check 11 and must keep doing so, or the anchor stops
   being enforced with no visible change.
 - The anchor text is shared with `jsunyermias/keeplin`. It is not a pinned cross-repo contract
@@ -95,8 +126,10 @@ check does not merely pass in aggregate.
 
 ## Verification
 
-`npm run check:tooling` runs the mutation tests: near-miss wording, a non-standalone anchor,
-the canonical sentence without the anchor, a missing surface, each surface independently, and
-the two raw-enrolment cases (fenced block and HTML comment).
+`npm run check:tooling` runs 16 mutation tests: near-miss wording, a non-standalone anchor, the
+canonical sentence without the anchor, a missing surface, each surface independently, the two
+raw-enrolment cases (fenced block and HTML comment), and the three that came out of the PR #6
+review — an anchor surviving alone after its prose is deleted, an anchor that cannot satisfy the
+explanation requirement by repeating itself, and freely-worded prose that must pass.
 
 `npm run check:docs` runs it against the real repository.

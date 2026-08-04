@@ -58,9 +58,15 @@ generated `graphify-out/` directory is ignored and must never be staged or commi
 states and check 12 requires the bounded-history anchor in every enrolled document, delegated
 to `scripts/check-bounded-history.py`.
 
-The review-loop evaluator has its own test suite, which CI runs as the last step of the
-`check` job. It is not an npm script, because the evaluator is CommonJS running on Actions'
-Node rather than part of the Vite application:
+Checks 12 and 13 guard the ported evaluator from outside it: check 12 hashes every verbatim copy
+against `keeplin`'s blobs at the commit pinned in `.github/scripts/ported-from-keeplin.sha256`,
+and check 13 requires the evaluator's `REQUIRED_JOBS` to name jobs `ci.yml` defines. **Never edit
+a file listed in that manifest.** Change it upstream in `jsunyermias/keeplin`, then re-port and
+regenerate the manifest from the new commit.
+
+The evaluator has its own test suite, which CI runs as the last step of the `check` job. It is
+not an npm script, because the evaluator is CommonJS running on Actions' Node rather than part of
+the Vite application:
 
 ```bash
 node --test .github/scripts/check-review-loop.test.js
@@ -239,14 +245,15 @@ decision is
 [keeplin ADR 0008](https://github.com/jsunyermias/keeplin/blob/main/docs/adr/0008-trusted-evaluator-verified-disposal-and-a-bounded-history-claim.md),
 adopted for this repository by [ADR 0002](docs/adr/0002-adopt-the-keeplin-review-loop.md).
 
-**The evaluator is installed here but switched off.**
-`.github/workflows/review-loop-evaluator.yml` accepts a `workflow_run` only from the workflow
-whose numeric ID equals the `CI_WORKFLOW_ID` repository variable. That variable does not exist,
-so the evaluator accepts nothing, writes no journal record and reports no check. Until it is
-armed, the rule is upheld by discipline, by the pull-request ledger and by
-`docs/review-stalls.md`. ADR 0002 records why it is staged and what has to be answered first —
-read it before creating that variable. Do not describe a pull request here as "converged" as
-though a machine said so: no machine has said so yet.
+**Nothing in this repository computes convergence.** `.github/scripts/check-review-loop.js` is
+here and its tests run in CI, but no workflow executes it: the evaluator workflow itself is
+deliberately absent, because a file under `.github/workflows/` on the default branch is
+executable by definition and cannot be staged. ADR 0002 records why, and what has to be answered
+before it arrives.
+
+So the rule is upheld by discipline, by the pull-request ledger and by `docs/review-stalls.md`.
+Do not describe a pull request here as "converged" as though a machine said so: no machine has
+said so yet.
 
 - A finding **blocks** only if it is *reified*: expressed as something that fails
   mechanically — a test, a property, a contract assertion, or a `scripts/check-docs.sh`

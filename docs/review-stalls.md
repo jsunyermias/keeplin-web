@@ -10,10 +10,12 @@ The convergence rule, the blocking criterion and the bounded stagnation brake ar
 [`keeplin/docs/adr/0008-trusted-evaluator-verified-disposal-and-a-bounded-history-claim.md`](https://github.com/jsunyermias/keeplin/blob/main/docs/adr/0008-trusted-evaluator-verified-disposal-and-a-bounded-history-claim.md),
 adopted for this repository by [ADR 0002](adr/0002-adopt-the-keeplin-review-loop.md).
 
-> **Read ADR 0002 before enabling this.** The evaluator is present but inert until the
-> `CI_WORKFLOW_ID` repository variable exists. With an empty journal, synthetic `GENESIS`
-> stays open and reified and no documented procedure closes it — the same exitless stall
-> `keeplin` currently carries on its own #203.
+> **Read ADR 0002 before enabling this.** Nothing in this repository computes convergence: the
+> evaluator's library is here, but the workflow that would run it is deliberately absent. With
+> an empty journal, synthetic `GENESIS` stays open and reified and no documented procedure
+> closes it — the same exitless stall `keeplin` currently carries on its own #203. Everything
+> below describes the rule the loop follows once that is resolved; today it is upheld by
+> discipline, not by a machine.
 
 ## What counts as a stall
 
@@ -137,7 +139,10 @@ node "$recovery_dir/check-review-loop-recovery.js" \
 `repositoryId` comes from the repository API's `id`; `workflowId` comes from the repository's
 `CI_WORKFLOW_ID` variable. `appSlug` (`github-actions`) and `appId` (`15368`) come from the
 `config` object in the default-branch `.github/workflows/review-loop-evaluator.yml`; if that
-configuration changes, use its exact current values rather than the literals above. The pull API
+configuration changes, use its exact current values rather than the literals above. That workflow
+is not in this repository yet, so this whole procedure is inapplicable here until it arrives —
+it is documented now because the recovery tool it drives is, and a procedure written after the
+emergency is worth less. The pull API
 response supplies the current ledger, and the paginated issue-comment API supplies the complete
 comment history. The command's `findingsSource` labels `findings` as either the candidate's
 `raw pre-projection ledger snapshot` (records with `ledgerFindings`) or its `legacy evaluator

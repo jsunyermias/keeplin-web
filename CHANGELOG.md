@@ -90,7 +90,7 @@ has no published version yet.
   enrolled surface, with mutation tests in `scripts/tests/test_bounded_history.py`.
 - `scripts/check-docs.sh` gains check 10 (review-ledger row states) and check 11 (the anchor).
 
-**Review-loop evaluator (installed, not armed)**
+**Review-loop evaluator — the library only, nothing that runs it**
 
 - `.github/scripts/check-review-loop.js`, `check-review-loop.test.js` (139 tests) and
   `check-review-loop-recovery.js` — copied byte-for-byte from `jsunyermias/keeplin` at commit
@@ -101,11 +101,22 @@ has no published version yet.
   porting note is added.
 - `.github/scripts/package.json` declaring `"type": "commonjs"`, so the copied files run
   unmodified even though the repository root is an ES module.
-- `.github/workflows/review-loop-evaluator.yml` and its companion — the default-branch
-  evaluator that reports `Review loop converged`.
+- `.github/scripts/ported-from-keeplin.sha256` and `scripts/check-ported-files.py` — the
+  byte-identity of those copies as a check rather than a claim. The hashes come from `keeplin`'s
+  own blobs, so they also disprove a copy having been wrong on arrival.
+- `scripts/check-required-jobs.py` — asserts that the evaluator's `REQUIRED_JOBS` names jobs
+  `ci.yml` defines, a coupling that previously existed only as prose in three companions.
+- `scripts/check-docs.sh` gains check 12 (ported-file hashes) and check 13 (the job coupling);
+  check 11 now also requires each enrolled surface to still *explain* the anchor, not merely
+  carry it.
 - `.github/workflows/ci.yml` gains `checks: read`, a permission canary asserting that a
-  pull-request token gets **403** when it tries to rewrite its own check run, and
-  `node --test .github/scripts/check-review-loop.test.js` as its last step.
+  pull-request token gets **403** *for the right reason* when it tries to rewrite its own check
+  run, and the evaluator's test suite as its last step.
+- **15 of the evaluator's 139 tests do not run here**, listed by exact name in
+  `.github/scripts/tests-requiring-the-evaluator-workflow.txt`. They assert properties of the
+  absent evaluator workflow, so their subject does not exist; the properties they pin stay
+  unverified in this repository until stage 3. CI asserts the arithmetic, so a renamed test
+  breaks the step rather than silently skipping nothing.
 - `.github/scripts/README.md` becomes the third bounded-history enrolled surface, alongside
   `AGENTS.md` and `docs/review-stalls.md`.
 
@@ -127,14 +138,13 @@ has no published version yet.
 - HTTP Basic credentials cannot be attached to a browser WebSocket handshake; see
   `SECURITY.md`.
 - No automated dependency audit runs in CI yet.
-- **The evaluator is present but inert, and convergence is still asserted rather than
-  computed.** The workflow accepts a `workflow_run` only from the workflow whose numeric ID
-  equals the `CI_WORKFLOW_ID` repository variable; that variable does not exist, so nothing is
-  accepted, no journal record is written and no `Review loop converged` check is reported.
-  Arming it needs three maintainer actions — create `CI_WORKFLOW_ID`, set Settings → Actions →
-  General to *Read and write permissions*, and add the check to branch protection — and **ADR
-  0002 says not to take them yet**: `keeplin`'s own register shows an exitless `GENESIS` stall,
-  and this repository's empty journal would reproduce it.
+- **Nothing computes convergence here, and `.github/workflows/review-loop-evaluator.yml` is
+  deliberately absent.** A workflow file on the default branch is executable by definition and
+  cannot be shipped switched off: with no `CI_WORKFLOW_ID` variable it would fail on every CI
+  completion — a permanent alarm, not an unarmed gate. The library and its 139 tests are here;
+  the thing that would run them is not. **ADR 0002 says not to add it yet**: `keeplin`'s own
+  register shows an exitless `GENESIS` stall, and this repository's empty journal would
+  reproduce it.
 - The graph check is optional locally and enforced in CI: without `GRAPHIFY_REQUIRED=1` it
   skips when Graphify is absent, so no contributor is required to install it.
 

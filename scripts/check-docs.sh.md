@@ -33,7 +33,9 @@ structural checks, followed by two whole-repository checks delegated to Python:
 | 8 | `sync-companion-code --check` (exact fences, containers, coverage) | RULE 7 |
 | 9 | `context-pack manifest --check` (manifest and cross-repo registry current) | provenance |
 | 10 | review-ledger rows carry one of four states | ADR 0002 |
-| 11 | every enrolled surface carries the bounded-history anchor | ADR 0002 |
+| 11 | every enrolled surface carries the bounded-history anchor, and still explains it | ADR 0002 |
+| 12 | files copied verbatim from `keeplin` still hash to their pinned upstream blobs | ADR 0002 |
+| 13 | the evaluator's `REQUIRED_JOBS` names jobs `ci.yml` defines | ADR 0002 |
 
 **Why checks 1–7 remain, given that check 8 subsumes most of them.** The redundancy is
 deliberate and is inherited from `jsunyermias/keeplin`. Checks 1–7 are plain `grep`/`awk`
@@ -179,9 +181,25 @@ while IFS= read -r row; do
 done < <(grep -RhsE '^\|[[:space:]]*F-[0-9]{3,}[[:space:]]*\|' --include='*.md' . \
   --exclude-dir=.git --exclude-dir=graphify-out --exclude-dir=node_modules --exclude-dir=dist || true)
 
-# 11. Every enrolled journal-policy surface must carry the exact anchor. Delegated so the
-#     fixed enrolment and the line-equality rule can be exercised against fixtures.
+# 11. Every enrolled journal-policy surface must carry the exact anchor, and must still
+#     explain it. Delegated so the fixed enrolment and both rules can be exercised
+#     against fixtures.
 if ! ./scripts/check-bounded-history.py; then
+  fail=1
+fi
+
+# 12. Files copied verbatim from keeplin must still hash to the upstream blobs pinned in
+#     .github/scripts/ported-from-keeplin.sha256. "It is byte-identical" is otherwise an
+#     author's word about 3,200 lines of trust-critical code nobody here can maintain.
+if ! ./scripts/check-ported-files.py; then
+  fail=1
+fi
+
+# 13. The evaluator's REQUIRED_JOBS must name jobs ci.yml actually defines. The evaluator
+#     is a verbatim copy and cannot carry its own assertion, and the coupling is two
+#     strings with no compiler between them: a rename fails as a silent never-converges,
+#     which is indistinguishable from a legitimate stall.
+if ! ./scripts/check-required-jobs.py; then
   fail=1
 fi
 
@@ -227,9 +245,17 @@ Details that are easy to get wrong when editing it:
   The row pattern requires `F-` followed by at least three digits, which is the ledger's own
   ID namespace; a table that happens to have five columns is not matched unless its first cell
   looks like a finding ID.
-- **Check 11 delegates** rather than grepping inline. The rule is line equality against an
-  exact anchor, and the enrolment is a fixed list — both are worth exercising against fixture
-  trees, which a shell grep cannot be. `scripts/tests/test_bounded_history.py` does that.
+- **Check 10's field index was questioned in review and is correct.** The reviewer of PR #6 was
+  right to ask: a wrong index would validate the wrong column and pass everything. It reads
+  `State`.
+- **Checks 11, 12 and 13 delegate** rather than grepping inline. Each has rules worth exercising
+  against fixture trees, which a shell `grep` cannot be:
+  `scripts/tests/test_bounded_history.py` and `scripts/tests/test_ported_files.py` do that.
+- **Checks 12 and 13 exist because an independent review rejected prose as a mitigation.** Both
+  guard properties PR #6 asserted in companions and nowhere else — that 3,200 lines of ported
+  code are byte-identical to their upstream, and that the evaluator's required job names match
+  CI's. Both live *outside* the copied files, which is what makes them possible: the objection
+  to editing a verbatim copy does not apply to asserting something about it from outside.
 
 **Dependencies** —
 - `scripts/sync-companion-code` — check 8; expects: `--check` performs no writes, exits
@@ -237,6 +263,12 @@ Details that are easy to get wrong when editing it:
   attempts.
 - `scripts/context-pack` — check 9; expects: `manifest --check` performs no writes and
   fails on both a stale manifest and cross-repo registry drift.
+- `scripts/check-bounded-history.py` — check 11; expects: per-surface failure, and both the
+  anchor and explanation rules exercised against fixtures.
+- `scripts/check-ported-files.py` — check 12; expects: hashes taken from upstream blobs rather
+  than from the local copies, and no network access.
+- `scripts/check-required-jobs.py` — check 13; expects: shallow parsing that fails closed when
+  either literal stops looking the way it looks today.
 - `bash` (`/usr/bin/env bash`) — process substitution `< <(…)`, `[[ ]]` and
   `set -o pipefail` are not POSIX `sh`.
 - `find`, `grep -E/-o/-c/-F`, `sed`, `sort`, `uniq`, `awk`, `wc`, `tr` (POSIX toolchain) —

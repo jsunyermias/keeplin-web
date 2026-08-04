@@ -118,9 +118,25 @@ while IFS= read -r row; do
 done < <(grep -RhsE '^\|[[:space:]]*F-[0-9]{3,}[[:space:]]*\|' --include='*.md' . \
   --exclude-dir=.git --exclude-dir=graphify-out --exclude-dir=node_modules --exclude-dir=dist || true)
 
-# 11. Every enrolled journal-policy surface must carry the exact anchor. Delegated so the
-#     fixed enrolment and the line-equality rule can be exercised against fixtures.
+# 11. Every enrolled journal-policy surface must carry the exact anchor, and must still
+#     explain it. Delegated so the fixed enrolment and both rules can be exercised
+#     against fixtures.
 if ! ./scripts/check-bounded-history.py; then
+  fail=1
+fi
+
+# 12. Files copied verbatim from keeplin must still hash to the upstream blobs pinned in
+#     .github/scripts/ported-from-keeplin.sha256. "It is byte-identical" is otherwise an
+#     author's word about 3,200 lines of trust-critical code nobody here can maintain.
+if ! ./scripts/check-ported-files.py; then
+  fail=1
+fi
+
+# 13. The evaluator's REQUIRED_JOBS must name jobs ci.yml actually defines. The evaluator
+#     is a verbatim copy and cannot carry its own assertion, and the coupling is two
+#     strings with no compiler between them: a rename fails as a silent never-converges,
+#     which is indistinguishable from a legitimate stall.
+if ! ./scripts/check-required-jobs.py; then
   fail=1
 fi
 

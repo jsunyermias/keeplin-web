@@ -53,12 +53,21 @@ scope the canary proves the token does not have in *write* form, and it is delib
 `checks: write` — granting write to prove write is forbidden would make the assertion
 vacuous.
 
-A `permissions:` block can only narrow what the repository already allows. If Settings →
-Actions → General is set to *Read repository contents and packages permissions*, `checks:
-read` is not grantable and the canary's `GET` fails before it ever reaches the `PATCH`.
-The repository must be set to *Read and write permissions* for this workflow to run as
-written; the narrowing here is what keeps that repository-level maximum from reaching the
-job.
+A `permissions:` block can only narrow what the repository already allows; it can never raise
+the repository-level maximum set in Settings → Actions → General.
+
+An earlier version of this companion went further and claimed the repository *must* already be
+on *Read and write permissions*, reasoning backwards from the canary's `GET` returning 200. The
+independent review of PR #6 caught that this contradicted ADR 0002, which lists that same
+setting as a future step — and it was right that both could not be true.
+
+The claim was mine and it was unsound. A 200 on that `GET` does not establish which scope was
+granted: check-run reads are not necessarily gated on `checks: read` alone, so the observation
+is consistent with several repository settings. **The repository's actual Actions permission
+setting is not established by anything in this repository**, and neither this file nor ADR 0002
+should assert it. If the maintainer confirms the setting, record it here; until then it is
+unknown, and the honest reading of stage 3 is that its permission step may already be
+satisfied.
 
 ### The permission canary
 
@@ -76,9 +85,21 @@ CI should go red on the day that becomes true rather than on the day it is explo
 It runs only on `pull_request`, because that is the token whose scope is being asserted; a
 `push` build has a different token and the claim would not be the same claim.
 
-The step tests exit codes rather than parsing prose: `test "${status}" = 403`. Both `curl`
-invocations write their body to a file and capture only `%{http_code}`, so a proxy returning
-an HTML error page cannot be mistaken for a verdict.
+Both `curl` invocations write their body to a file and capture only `%{http_code}`, so a proxy
+returning an HTML error page cannot be mistaken for a verdict.
+
+**A 403 alone is not the claim.** The step also asserts the *reason*, and that assertion was
+added because the PR #6 review pointed out its absence: GitHub returns 403 for secondary rate
+limiting too, and a rate-limited `PATCH` would certify a permission boundary that was never
+measured. The original companion argued that capturing the status code was enough because an
+HTML error page could not be mistaken for a verdict — true for codes, and beside the point for
+reasons. Two 403s with different causes are indistinguishable by code alone.
+
+So the body is matched for `not accessible`, the stable part of GitHub's
+`Resource not accessible by integration`. Matching prose is brittle by nature; here the
+brittleness points the right way. If GitHub rewords the message the step goes red and someone
+re-reads it, which is what should happen when a security canary can no longer recognize what it
+is measuring.
 
 ### `types: [… edited …]` on `pull_request`
 
@@ -98,6 +119,37 @@ running on Actions' Node, not part of the Vite application. `.github/scripts/pac
 declares `"type": "commonjs"` so `require` works there despite the repository root declaring
 `"type": "module"`; that scoping is what let the files be copied from `jsunyermias/keeplin`
 byte-for-byte instead of diverging.
+
+They run even though no workflow in this repository executes the evaluator yet. That is the
+point: the library is here, so a future edit to it is caught by this repository's own checks
+rather than by nobody.
+
+### 15 of the 139 tests do not run here
+
+This is a coverage reduction and is written down as one, in
+`.github/scripts/tests-requiring-the-evaluator-workflow.txt`.
+
+Those tests read `.github/workflows/review-loop-evaluator.yml` or its companion, and this
+repository deliberately does not carry that workflow — see ADR 0002, stage 2. Their subject is
+absent: each asserts a property of the workflow file, such as its least-privilege permission
+set, its trigger filtering, its concurrency bound, or that it interpolates no pull-request
+content. With no workflow there is nothing for them to assert, so skipping them is the
+semantically correct outcome rather than a compromise — but the properties they pin are
+consequently **unverified in this repository**, and stay that way until stage 3.
+
+Discovering this is what removed the workflow from the pull request in the first place. The
+test suite treats the workflow as part of the unit under test, which is the clearest possible
+evidence that `keeplin`'s evaluator is not divisible into "a library" and "a workflow" the way
+an earlier draft assumed.
+
+Two decisions in how the skipping is done:
+
+- **By exact name, not by prefix.** A prefix like `trusted_adapter_` would also swallow tests
+  that do apply, silently. The list names each test in full.
+- **The arithmetic is asserted.** The step runs the suite twice and requires
+  `total - ran` to equal the number of listed names. A re-port that renames one of them breaks
+  the step instead of skipping nothing and reporting green, which is the failure mode a skip
+  list invites.
 
 ### No dependency audit yet
 
@@ -139,14 +191,17 @@ the commit, so an expired artifact is regenerable rather than lost.
   installs a different extractor than CI used.
 - `branches: [main, "claude/**"]` on `push` must cover the branch-naming convention agents
   are told to use, or agent branches get no pre-PR signal.
-- **This workflow's numeric ID is the evaluator's trust anchor.** `review-loop-evaluator.yml`
-  accepts a `workflow_run` only from the workflow whose ID equals the `CI_WORKFLOW_ID`
-  repository variable. Deleting and recreating this file allocates a new ID, and the
-  evaluator then silently accepts nothing; the variable must be updated in the same change.
-  `.github/scripts/README.md` records the same coupling from the evaluator's side.
-- The `check` job name `Check, Test & Lint` is also the string the canary greps for in the
-  check-runs response, and the string the evaluator's required-job list must name. It is
-  coupled in three places, none of which the compiler can see.
+- **This workflow's numeric ID will be the evaluator's trust anchor.** It is `326858296`.
+  The evaluator workflow accepts a `workflow_run` only from the workflow whose ID equals the
+  `CI_WORKFLOW_ID` repository variable, so deleting and recreating this file allocates a new ID
+  and the variable must be updated in the same change. That workflow is not in this repository
+  yet — see ADR 0002 stage 3 — but the coupling is recorded here now, because the rename that
+  breaks it would otherwise look harmless.
+- The `check` job name `Check, Test & Lint` is the string the canary greps for in the
+  check-runs response, the string `REQUIRED_JOBS` names in the ported evaluator, and a
+  branch-protection required-check identifier. Two of those three are now asserted by
+  `scripts/check-required-jobs.py` (check 13). The third — branch protection — is repository
+  configuration, not a file, and remains a reader's responsibility.
 
 ## Verification
 

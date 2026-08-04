@@ -34,7 +34,7 @@ class BoundedHistoryCheck(unittest.TestCase):
         for surface in SURFACES:
             path = self.root / surface
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(f"# {surface}\n\n{ANCHOR}\n", encoding="utf-8")
+            path.write_text(f"# {surface}\n\n{CANONICAL}\n\n{ANCHOR}\n", encoding="utf-8")
 
     def write(self, surface, text):
         (self.root / surface).write_text(text, encoding="utf-8")
@@ -57,16 +57,33 @@ class BoundedHistoryCheck(unittest.TestCase):
 
     def test_near_match_does_not_satisfy_the_anchor(self):
         weakened = ANCHOR.replace("can erase", "might erase")
-        self.write("docs/review-stalls.md", f"# stalls\n\n{weakened}\n")
+        self.write("docs/review-stalls.md", f"# stalls\n\n{CANONICAL}\n\n{weakened}\n")
         self.assertEqual(run(self.root).returncode, 1)
 
     def test_anchor_hidden_in_multiline_html_comment_counts_as_raw_enrolment(self):
-        self.write("AGENTS.md", f"# agents\n\n<!--\n{ANCHOR}\n-->\n")
+        self.write("AGENTS.md", f"# agents\n\n{CANONICAL}\n\n<!--\n{ANCHOR}\n-->\n")
         self.assertEqual(run(self.root).returncode, 0)
 
     def test_anchor_inside_fenced_code_counts_as_raw_enrolment(self):
-        self.write("AGENTS.md", f"# agents\n\n```text\n{ANCHOR}\n```\n")
+        self.write("AGENTS.md", f"# agents\n\n{CANONICAL}\n\n```text\n{ANCHOR}\n```\n")
         self.assertEqual(run(self.root).returncode, 0)
+
+    def test_anchor_surviving_alone_after_the_prose_is_deleted_fails(self):
+        """The direction that matters: a green check must not certify a vanished explanation."""
+        self.write("AGENTS.md", f"# agents\n\n{ANCHOR}\n")
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no longer explains it", result.stdout)
+
+    def test_the_anchor_line_cannot_satisfy_the_explanation_requirement_by_itself(self):
+        """The anchor mentions truncation, so it must be excluded when looking for prose."""
+        self.write("AGENTS.md", f"# agents\n\n{ANCHOR}\n{ANCHOR}\n")
+        self.assertEqual(run(self.root).returncode, 1)
+
+    def test_explanation_may_be_worded_freely(self):
+        """Only the anchor is byte-pinned; the prose around it is not a fixed sentence."""
+        self.write("AGENTS.md", f"# agents\n\nA terminal truncation goes unnoticed.\n\n{ANCHOR}\n")
+        self.assertEqual(run(self.root).returncode, 0, run(self.root).stdout)
 
     def test_a_missing_surface_fails_closed(self):
         (self.root / "AGENTS.md").unlink()

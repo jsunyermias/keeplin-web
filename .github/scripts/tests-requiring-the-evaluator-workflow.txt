@@ -1,0 +1,31 @@
+# Tests in check-review-loop.test.js that read .github/workflows/review-loop-evaluator.yml
+# (or its companion) and therefore cannot run in this repository, which deliberately does not
+# carry that workflow. See docs/adr/0002-adopt-the-keeplin-review-loop.md, stage 2.
+#
+# These are not tests that fail. They are tests whose subject is absent: each asserts a property
+# of the workflow file -- its permission set, its trigger filtering, its concurrency bound, that
+# it interpolates no pull-request content. With no workflow, there is nothing for them to assert.
+#
+# This list is a COVERAGE REDUCTION and is meant to be read as one. It is not a convenience:
+# 15 of the evaluator's 139 tests do not run here, and the security properties they pin are
+# therefore unverified in this repository. They become verifiable in stage 3, when the workflow
+# lands; deleting this file is part of that change, not a separate cleanup.
+#
+# scripts/tests/test_ported_files.py asserts every name below still exists in the test file, so
+# a re-port that renames one fails instead of silently skipping nothing.
+
+pre_fix_raw_comment_terminator_recovery_is_terminal_only_and_documented
+trusted_workflow_journals_raw_pre_projection_findings_for_recovery
+trusted_adapter_rejects_triggering_or_check_workflow_id_not_equal_to_configured_ci_workflow_id
+trusted_adapter_executes_normalized_check_pages_without_creating_undefined_items
+trusted_adapter_fails_closed_on_malformed_job_or_check_pagination_evidence
+trusted_adapter_fails_closed_on_malformed_metadata_or_check_lookup
+journal_comment_neutralizes_markers_in_messages_before_persistence
+trusted_workflow_ignores_push_runs
+trusted_workflow_queues_pending_runs_and_documents_the_queue_bound
+trusted workflow reports history-unverifiable without journaling
+trusted workflow reports fork-refused without journaling
+the embedded adapter journals an unauthenticated anchor and its real blocking state
+the embedded adapter journals an authenticated genesis symmetrically
+trusted workflow cannot execute or interpolate pull-request-head content
+trusted evaluator declares its exact least-privilege permission set

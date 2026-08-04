@@ -79,6 +79,21 @@
           {
             "basis": "dependency-expectation",
             "origin": "INFERRED",
+            "value": "per-surface failure, and both the anchor and explanation rules exercised against fixtures."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "hashes taken from upstream blobs rather than from the local copies, and no network access."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "shallow parsing that fails closed when either literal stops looking the way it looks today."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
             "value": "GNU or BSD behaviour compatible for these flags, which holds on the `ubuntu-latest` runner and on macOS."
           }
         ]

@@ -48,6 +48,12 @@ jobs:
             "${CHECKS_URL%/commits/*}/check-runs/${check_id}" \
             -d '{"output":{"title":"permission canary","summary":"must be forbidden"}}')
           test "${status}" = 403
+          # A 403 alone is not the claim. GitHub also returns 403 for secondary rate
+          # limiting, and a rate-limited PATCH would certify a permission boundary
+          # that was never measured. Assert the denial reason from the body this step
+          # already saved. If GitHub rewords the message the step goes red and someone
+          # re-reads it, which is the correct failure direction for a security canary.
+          jq -e '.message | test("not accessible"; "i")' /tmp/check-patch-response > /dev/null
 
       - name: Install Python
         uses: actions/setup-python@v5
@@ -90,8 +96,25 @@ jobs:
 
       # Runs last on purpose: a review-loop regression should not abort the job
       # before the docs, type, test and build verdicts have been reported.
+      #
+      # 15 of the 139 tests read .github/workflows/review-loop-evaluator.yml, which
+      # this repository deliberately does not carry. Their subject is absent, so they
+      # are skipped by exact name rather than by a prefix that could quietly swallow
+      # tests that do apply. The count is printed so the reduction stays visible.
       - name: Test review-loop evaluator
-        run: node --test .github/scripts/check-review-loop.test.js
+        run: |
+          list=.github/scripts/tests-requiring-the-evaluator-workflow.txt
+          skipped=$(grep -cvE '^\s*(#|$)' "$list")
+          echo "Skipping ${skipped} tests whose subject is the absent evaluator workflow."
+          pattern=$(grep -vE '^\s*(#|$)' "$list" | sed 's/[][\.^$*+?(){}|]/\\&/g' | paste -sd'|' -)
+          total=$(node --test .github/scripts/check-review-loop.test.js 2>/dev/null \
+            | awk '/^# tests /{print $3}')
+          node --test --test-skip-pattern="^(${pattern})\$" \
+            .github/scripts/check-review-loop.test.js | tee /tmp/evaluator-tests
+          ran=$(awk '/^# tests /{print $3}' /tmp/evaluator-tests)
+          # Every listed name must match exactly one real test. If a re-port renames one,
+          # the arithmetic breaks here rather than silently skipping nothing.
+          test "$((total - ran))" = "${skipped}"
 
   graph:
     # This name is the branch-protection required-check identifier. Renaming it
