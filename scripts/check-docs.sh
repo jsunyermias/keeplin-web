@@ -22,7 +22,12 @@
 #   9. the generated context manifest is current.
 #  10. review-ledger rows use exactly one of the four states defined by AGENTS.md.
 #  11. every manually enrolled journal-policy surface carries the exact bounded-history
-#      anchor as a standalone line (delegated to scripts/check-bounded-history.py).
+#      anchor as a standalone line, and still explains it somewhere else in the same
+#      document (delegated to scripts/check-bounded-history.py).
+#  12. every file copied verbatim from jsunyermias/keeplin still hashes to the upstream
+#      blob pinned for it (delegated to scripts/check-ported-files.py).
+#  13. the ported evaluator's REQUIRED_JOBS names jobs that .github/workflows/ci.yml
+#      defines (delegated to scripts/check-required-jobs.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 

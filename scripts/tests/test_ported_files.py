@@ -1,6 +1,7 @@
 """Mutation tests for the verbatim-port hash checker and the required-jobs coupling checker."""
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -93,7 +94,12 @@ class PortedFileHashes(unittest.TestCase):
     def test_the_manifest_pins_the_commit_the_documents_cite(self):
         manifest = (REPO / MANIFEST).read_text(encoding="utf-8")
         self.assertIn(UPSTREAM_COMMIT, manifest)
-        for document in ("docs/adr/0002-adopt-the-keeplin-review-loop.md", ".github/scripts/README.md"):
+        documents = (
+            "docs/adr/0002-adopt-the-keeplin-review-loop.md",
+            ".github/scripts/README.md",
+            "CHANGELOG.md",
+        )
+        for document in documents:
             with self.subTest(document=document):
                 self.assertIn(UPSTREAM_COMMIT[:7], (REPO / document).read_text(encoding="utf-8"))
 
@@ -103,6 +109,37 @@ class PortedFileHashes(unittest.TestCase):
             for line in (REPO / SKIP_LIST).read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.strip().startswith("#")
         ]
+
+    def declared_test_patterns(self):
+        """Every `test("…")` / `test(`…`)` declaration, as a regex.
+
+        A template literal becomes a wildcard: `test(`x ${y} z`)` matches "x anything z". The
+        suite has exactly one such declaration today, and it produces two of the skipped names.
+        """
+        suite = (REPO / ".github/scripts/check-review-loop.test.js").read_text(encoding="utf-8")
+        patterns = []
+        for quote, body in re.findall(r'^\s*test\((["`])((?:[^"`\\]|\\.)*)\1', suite, re.MULTILINE):
+            if quote == "`":
+                parts = re.split(r"\$\{[^}]*\}", body)
+                patterns.append("".join(re.escape(p) for p in parts[:1])
+                                + "".join(".*" + re.escape(p) for p in parts[1:]))
+            else:
+                patterns.append(re.escape(body))
+        return patterns
+
+    def test_every_skipped_name_matches_exactly_one_declared_test(self):
+        """Identity, not cardinality.
+
+        The CI step asserts `total - ran == len(list)`, which a pathological list could satisfy
+        by having one name match zero tests and another match two. This closes that: each name
+        must name exactly one real test, so a re-port that renames or duplicates one fails here.
+        """
+        patterns = self.declared_test_patterns()
+        self.assertGreater(len(patterns), 100, "test declarations were not parsed")
+        for name in self.skipped_names():
+            with self.subTest(name=name):
+                matches = [p for p in patterns if re.fullmatch(p, name)]
+                self.assertEqual(len(matches), 1, f"{name!r} matched {len(matches)} declarations")
 
     def test_the_skip_list_is_non_empty_and_free_of_duplicates(self):
         """An empty or duplicated list would make the CI arithmetic assertion vacuous."""

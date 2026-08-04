@@ -54,9 +54,9 @@ Without `GRAPHIFY_REQUIRED` the check skips when Graphify is absent, so a contri
 has to install it; CI sets the variable and a missing tool is a hard failure there. The
 generated `graphify-out/` directory is ignored and must never be staged or committed.
 
-`npm run check:docs` also enforces the review-loop surfaces: check 11 validates ledger row
-states and check 12 requires the bounded-history anchor in every enrolled document, delegated
-to `scripts/check-bounded-history.py`.
+`npm run check:docs` also enforces the review-loop surfaces: check 10 validates ledger row
+states and check 11 requires the bounded-history anchor — and prose explaining it — in every
+enrolled document, delegated to `scripts/check-bounded-history.py`.
 
 Checks 12 and 13 guard the ported evaluator from outside it: check 12 hashes every verbatim copy
 against `keeplin`'s blobs at the commit pinned in `.github/scripts/ported-from-keeplin.sha256`,
@@ -66,11 +66,17 @@ regenerate the manifest from the new commit.
 
 The evaluator has its own test suite, which CI runs as the last step of the `check` job. It is
 not an npm script, because the evaluator is CommonJS running on Actions' Node rather than part of
-the Vite application:
+the Vite application. **Running it unfiltered gives 15 failures, not a red flag:** those tests
+read the evaluator workflow, which this repository deliberately does not carry. Reproduce what CI
+runs — Node 22 or newer, for `--test-skip-pattern`:
 
 ```bash
-node --test .github/scripts/check-review-loop.test.js
+pattern=$(grep -vE '^[[:space:]]*(#|$)' .github/scripts/tests-requiring-the-evaluator-workflow.txt \
+  | sed 's/[][\.^$*+?(){}|]/\\&/g' | paste -sd'|' -)
+node --test --test-skip-pattern="^(${pattern})\$" .github/scripts/check-review-loop.test.js
 ```
+
+That is 124 of 139. The other 15 are named, with their reason, in the file the command reads.
 
 `npm run check:docs` is the documentation contract. `npm run check:tooling` runs the Python
 unit tests for the tool that enforces it — a defect in the checker must fail independently

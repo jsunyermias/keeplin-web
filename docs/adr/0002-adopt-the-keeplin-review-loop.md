@@ -114,8 +114,15 @@ the limitation on what its journal proves.
 Verbatim copying is the decision, not an accident of convenience. Nothing mechanical links the
 two copies, so any edit made while porting becomes a permanent divergence that no check will
 ever report. `scripts/check-ported-files.py` turns that from an author's claim into a check: it
-hashes each file against `keeplin`'s own blobs at the pinned commit, so a copy that was never
-identical fails as loudly as one that stops being identical.
+hashes each file against a manifest generated from `keeplin`'s own blobs at the pinned commit.
+
+Be exact about what that buys, because the review of round 2 caught this ADR rounding it up. The
+checker is deliberately offline, so it cannot verify where the hashes came from: it proves the
+local copies match the manifest, nothing more. What makes a wrongly-born copy detectable is that
+the manifest's generation is *reproducible* — anyone can run
+`git show be18dd4:<path> | sha256sum` and compare. The property holds by a single reproducible
+act, not by the mechanism, and this ADR should not have said otherwise in a repository whose
+whole subject is that distinction.
 
 **`.github/workflows/review-loop-evaluator.yml` is deliberately NOT in stage 2.** An earlier
 draft included it and described the result as "installed but switched off". That was wrong, and
@@ -177,10 +184,15 @@ to remove the gate again.
 waiting does not. The port is reviewable now, against `keeplin`'s current files, rather than
 against whatever they have drifted into by the time the blocker clears — a verbatim `diff` is
 only cheap while the two are contemporaries, and check 12 now pins the comparison to a named
-commit instead of an author's recollection. The 139 tests run in CI from today, so a future edit
-to the evaluator is caught by this repository's own checks instead of by nobody. And the
-permission canary is useful on its own: the platform assumption it asserts is worth knowing
-about whether or not an evaluator consumes it.
+commit instead of an author's recollection. And the permission canary is useful on its own: the
+platform assumption it asserts is worth knowing about whether or not an evaluator consumes it.
+
+An earlier draft claimed a third benefit — that running the tests in CI catches a future edit to
+the evaluator. The round-2 review showed that is near-vacuous: check 12 already makes any edit to
+those files fail, byte for byte, so the tests add nothing on that axis. What they genuinely catch
+is a semantic regression introduced by a deliberate re-port from a broken upstream, which is
+precisely the moment someone is looking at the manifest anyway. Two benefits, not three; 124 of
+the 139 tests run here, not all of them.
 
 The cost is a reader who sees governance machinery and reasonably assumes it governs something.
 That cost is paid in prose, and prose is a weak mitigation — but it is bounded, because the
@@ -226,7 +238,7 @@ application code is affected. `src/` is untouched by both stages.
 Migration is not applicable — there is no existing ledger or journal to convert. The first pull
 request opened after stage 1 carries the new template sections.
 
-Rollback of stage 1 is total and cheap: remove checks 11 and 12 from `scripts/check-docs.sh`,
+Rollback of stage 1 is total and cheap: remove checks 10 and 11 from `scripts/check-docs.sh`,
 delete `scripts/check-bounded-history.py` and its tests, and revert the three documents.
 
 Rollback of stage 2 is cheaper still, because nothing executes what it adds. Deleting
@@ -241,7 +253,7 @@ pull requests mergeable without recording why.
 
 ## Verification plan
 
-- `npm run check:docs` — checks 11 and 12 run repository-wide.
+- `npm run check:docs` — checks 10 to 13 run repository-wide.
 - `npm run check:tooling` — mutation tests over the anchor checker: a near-miss anchor, a
   non-standalone anchor, a missing surface, each surface checked independently, and the
   canonical sentence without the anchor.

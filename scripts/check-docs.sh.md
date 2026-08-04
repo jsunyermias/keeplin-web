@@ -19,7 +19,8 @@ passes, every supported source has a companion that is structurally complete and
 byte-faithful; if it fails, it names the file and the rule.
 
 **Structure.** The script is a loop over every `.ts` and `.tsx` file performing seven
-structural checks, followed by two whole-repository checks delegated to Python:
+structural checks, followed by six whole-repository checks — one inline (check 10) and five
+delegated, four of them to Python:
 
 | # | Check | Rule |
 |---|---|---|
@@ -53,7 +54,7 @@ the final `exit 1` carries it.
 
 ## check-docs
 
-**Identification** — the whole script: the header comment documenting the nine checks,
+**Identification** — the whole script: the header comment documenting the thirteen checks,
 shell options, the per-source loop, the two delegated checks and the exit path. Marker
 `# md:check-docs`. A shell source is one block unless it declares functions; the `err`
 helper is a one-line assignment inside the same block rather than a separate declaration
@@ -85,7 +86,12 @@ worth its own marker.
 #   9. the generated context manifest is current.
 #  10. review-ledger rows use exactly one of the four states defined by AGENTS.md.
 #  11. every manually enrolled journal-policy surface carries the exact bounded-history
-#      anchor as a standalone line (delegated to scripts/check-bounded-history.py).
+#      anchor as a standalone line, and still explains it somewhere else in the same
+#      document (delegated to scripts/check-bounded-history.py).
+#  12. every file copied verbatim from jsunyermias/keeplin still hashes to the upstream
+#      blob pinned for it (delegated to scripts/check-ported-files.py).
+#  13. the ported evaluator's REQUIRED_JOBS names jobs that .github/workflows/ci.yml
+#      defines (delegated to scripts/check-required-jobs.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -212,7 +218,7 @@ fi
 echo "docs check OK: structure, exact fences and context manifest are consistent"
 ```
 
-**What it does** — Runs the nine checks described above and exits non-zero if any failed.
+**What it does** — Runs the thirteen checks described above and exits non-zero if any failed.
 
 Details that are easy to get wrong when editing it:
 

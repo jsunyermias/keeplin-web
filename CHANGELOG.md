@@ -115,8 +115,9 @@ has no published version yet.
 - **15 of the evaluator's 139 tests do not run here**, listed by exact name in
   `.github/scripts/tests-requiring-the-evaluator-workflow.txt`. They assert properties of the
   absent evaluator workflow, so their subject does not exist; the properties they pin stay
-  unverified in this repository until stage 3. CI asserts the arithmetic, so a renamed test
-  breaks the step rather than silently skipping nothing.
+  unverified in this repository until stage 3. Two guards, in different places: a tooling test
+  requires each listed name to match exactly one declared test (identity), and CI requires
+  total-minus-run to equal the list length (cardinality).
 - `.github/scripts/README.md` becomes the third bounded-history enrolled surface, alongside
   `AGENTS.md` and `docs/review-stalls.md`.
 

@@ -102,18 +102,28 @@ jobs:
       # are skipped by exact name rather than by a prefix that could quietly swallow
       # tests that do apply. The count is printed so the reduction stays visible.
       - name: Test review-loop evaluator
+        shell: bash
         run: |
           list=.github/scripts/tests-requiring-the-evaluator-workflow.txt
-          skipped=$(grep -cvE '^\s*(#|$)' "$list")
+          skipped=$(grep -cvE '^[[:space:]]*(#|$)' "$list")
           echo "Skipping ${skipped} tests whose subject is the absent evaluator workflow."
-          pattern=$(grep -vE '^\s*(#|$)' "$list" | sed 's/[][\.^$*+?(){}|]/\\&/g' | paste -sd'|' -)
+          pattern=$(grep -vE '^[[:space:]]*(#|$)' "$list" \
+            | sed 's/[][\.^$*+?(){}|]/\\&/g' | paste -sd'|' -)
+          # The unfiltered run is EXPECTED to exit non-zero: the listed tests read a workflow
+          # this repository does not carry, so they fail rather than pass vacuously. It runs
+          # only to count declared tests, so its status is discarded deliberately and in the
+          # open. `shell: bash` above pins `-eo pipefail`, so this must not rely on the default
+          # shell lacking pipefail -- which is what made an earlier version of this step work
+          # by accident.
           total=$(node --test .github/scripts/check-review-loop.test.js 2>/dev/null \
-            | awk '/^# tests /{print $3}')
+            | awk '/^# tests /{print $3}') || true
+          test -n "${total}"
           node --test --test-skip-pattern="^(${pattern})\$" \
             .github/scripts/check-review-loop.test.js | tee /tmp/evaluator-tests
           ran=$(awk '/^# tests /{print $3}' /tmp/evaluator-tests)
-          # Every listed name must match exactly one real test. If a re-port renames one,
-          # the arithmetic breaks here rather than silently skipping nothing.
+          # Cardinality only. That each name matches exactly ONE declared test is asserted by
+          # test_every_skipped_name_matches_exactly_one_declared_test in check:tooling, which
+          # closes the composition where one name matches zero and another matches two.
           test "$((total - ran))" = "${skipped}"
 
   graph:

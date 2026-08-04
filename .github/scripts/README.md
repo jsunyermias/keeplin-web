@@ -176,21 +176,26 @@ The anchor checker enforces raw exact-line enrolment only. It does not parse Mar
 that the anchor is visible or conspicuous in rendered prose; an exact line inside an HTML comment
 or fenced code block satisfies the checker.
 
-Neither script discharges independent review, and `check-review-loop.js` does not weaken
-`check-review-governance.js`. The two gates are conjunctive as policy, not yet as mechanism:
-governance runs inside the head-controlled workflow, so the trusted evaluator cannot prove it
-ran. Keeplin ADR 0012 accepts moving it into the evaluator and supersedes ADR 0009;
-implementation is pending in a separate pull request off `main`.
+`check-review-loop.js` does not discharge independent review. Convergence is a floor beneath
+it, never a substitute: a converged pull request with no independent reviewer is still
+unmergeable here.
 
-Both scripts are intentionally dependency-free so the workflow can load them from
-`actions/github-script`. Run their regression suites locally with:
+> **Adapted from keeplin, second pass.** The paragraphs this replaces described keeplin's
+> `check-review-governance.js` — a second gate, its ADR 0009/0012 supersession, and the
+> draft-exemption both gates share. None of that exists in `keeplin-web`, which has no
+> governance checker. Round 1 of the review removed the *headline* claim about it and left these
+> trailing references, including a local command naming a file that does not exist here. Round 2
+> caught them. A half-adapted document is worse than an unadapted one, because it reads as
+> current.
+
+The script is intentionally dependency-free so a workflow can load it from
+`actions/github-script`. Run its regression suite locally with Node 22 or newer:
 
 ```sh
-node --test \
-  .github/scripts/check-review-governance.test.js \
-  .github/scripts/check-review-loop.test.js
+pattern=$(grep -vE '^[[:space:]]*(#|$)' .github/scripts/tests-requiring-the-evaluator-workflow.txt \
+  | sed 's/[][\.^$*+?(){}|]/\\&/g' | paste -sd'|' -)
+node --test --test-skip-pattern="^(${pattern})\$" .github/scripts/check-review-loop.test.js
 ```
 
-Draft pull requests remain exempt from both checks so authors can prepare the body
-incrementally. Editing the body or marking the pull request ready triggers CI again — which is
-how a ledger update re-runs the convergence check without a new commit.
+That runs 124 of 139. The remaining 15 read the evaluator workflow, which this repository does
+not carry; running the suite unfiltered fails them rather than passing them vacuously.
