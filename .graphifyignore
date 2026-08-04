@@ -6,6 +6,11 @@
 /docs/context-manifest.json
 /package-lock.json
 
+# Agent tooling configuration: contributes no nodes and would leave a permanent
+# "zero nodes" warning on every CI graph build. Diverges from jsunyermias/keeplin,
+# which does not exclude it.
+/.claude/
+
 # Companion documents deliberately repeat source and prose. Keep only the selected
 # architectural documents in the mixed code/documentation graph.
 *.md

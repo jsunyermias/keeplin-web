@@ -45,6 +45,7 @@ These are claims made by the implementer and must remain distinct from CI eviden
 | `npm run format:check` | |
 | `npm run check:docs` | |
 | `npm run check:tooling` | |
+| `GRAPHIFY_REQUIRED=1 ./scripts/check-graph.sh` when applicable | |
 
 ## Verified by CI
 

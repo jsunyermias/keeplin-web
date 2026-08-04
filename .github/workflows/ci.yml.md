@@ -9,8 +9,16 @@ authoritative.
 
 ## What this file configures
 
-The single `check` job that gates every pull request into `main`, and the push builds for
-`main` and `claude/**` branches.
+Two jobs gating every pull request into `main`, plus the push builds for `main` and
+`claude/**` branches:
+
+| Job | Name | What it proves |
+|---|---|---|
+| `check` | `Check, Test & Lint` | The code type-checks, tests, builds, is formatted, and every companion is byte-faithful |
+| `graph` | `Knowledge graph up to date` | The Graphify corpus is the one `.graphifyignore` describes, the graph is useful, and the build is deterministic |
+
+They are independent jobs rather than steps of one, so a graph failure does not mask a test
+failure and both verdicts arrive on the same commit.
 
 ## Decisions worth knowing
 
@@ -50,12 +58,25 @@ is checked against the same head commit that CI verified.
 `npm audit --omit=dev` is the intended gate and is not wired in. `SECURITY.md` records
 this as outstanding rather than leaving the absence implicit.
 
-### No Graphify job yet
+### The graph job pins the extractor version
 
-`jsunyermias/keeplin` publishes a `knowledge-graph-<sha>` artifact from a second job. This
-repository's `.graphifyignore` is written for that corpus, but the job itself is not added:
-the pinned extractor version and its determinism check are a decision to make once, and
-`AGENTS.md` already describes the graph as optional for understanding the repository.
+`graphifyy==0.9.25`, the same version `jsunyermias/keeplin` pins. This is not caution about
+breaking changes in general: `check-graph.sh` builds the graph **twice** and fails if the
+two disagree, so an extractor that changed behaviour mid-job would fail determinism for a
+reason having nothing to do with this repository. The pin makes that impossible.
+
+### The artifact is published with `if-no-files-found: error`
+
+A silently empty artifact is worse than none: `AGENTS.md` tells readers to download the
+graph for a given commit, and an empty download looks like "this commit has no graph"
+rather than "the upload broke". `include-hidden-files: true` is needed because
+`graphify-out/` contains a dotted cache directory.
+
+### Retention is 14 days
+
+Long enough to review a pull request against its own graph, short enough that the artifact
+store does not accumulate one build per commit indefinitely. The graph is reproducible from
+the commit, so an expired artifact is regenerable rather than lost.
 
 ## Cross-file couplings
 
@@ -63,10 +84,13 @@ the pinned extractor version and its determinism check are a decision to make on
   validates against a runtime no contributor uses.
 - Every `run:` line names an npm script or a path in `scripts/`. A rename breaks CI with no
   compile-time link; `package.json.md` records the same coupling from the other side.
-- The job name `Check, Test & Lint` is the branch-protection required-check identifier.
-  Renaming it makes protection wait forever for a check nobody reports, silently blocking
-  every pull request with no red signal. Change it only together with the required-check
-  list in Settings → Branches.
+- Both job names — `Check, Test & Lint` and `Knowledge graph up to date` — are
+  branch-protection required-check identifiers. Renaming one makes protection wait forever
+  for a check nobody reports, silently blocking every pull request with no red signal.
+  Change either only together with the required-check list in Settings → Branches.
+- The `graphifyy` version pinned here must match the one named in `AGENTS.md` and in
+  `scripts/check-graph.sh`'s own error message, or a contributor reproducing CI locally
+  installs a different extractor than CI used.
 - `branches: [main, "claude/**"]` on `push` must cover the branch-naming convention agents
   are told to use, or agent branches get no pre-PR signal.
 

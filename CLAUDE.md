@@ -5,6 +5,10 @@ provider-neutral canonical source for project commands, the companion contract, 
 cross-repo compatibility, frontend invariants, completion criteria and review policy. Do
 not duplicate those rules here.
 
+Claude Code may enable the optional Graphify hooks by copying
+`.claude/settings.example.json` to `.claude/settings.local.json`. The guarded example is a
+no-op when Graphify is unavailable.
+
 ## Tool setup specific to this repository
 
 The companion tooling in `scripts/` uses only the Python standard library, so no

@@ -104,6 +104,96 @@
     {
       "companion": {
         "origin": "EXTRACTED",
+        "value": "scripts/check-graph.sh.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Absent Graphify, the check skips locally and fails in CI; never the reverse."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The corpus check and `.graphifyignore` state the same rule and change together."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Community assignment is excluded from the determinism comparison; everything else is in."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Two builds of an unchanged tree must produce identical structure."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Source-defined hubs are counted among `.ts`/`.tsx` nodes, excluding file-level nodes."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`graphify-out/` is never staged or committed."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`update . --force` regenerates `graphify-out/graph.json` and `GRAPH_REPORT.md`, and that the same version is used everywhere. An unpinned version could change the structure between two runs and fail phase 4 for a reason that has nothing to do with this repository."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "3.11 or newer, standard library only, so the check runs on a clean checkout with nothing installed beyond Graphify itself."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it excludes generated and vendored trees and all Markdown except the retained allowlist. This script is the enforcement of that file, so the two must be changed together — a rule relaxed there and not here passes silently."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "check-graph"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`scripts/check-graph.sh` — build the knowledge graph and prove it is worth having"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "scripts/check-graph.sh"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm run check:tooling"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
         "value": "scripts/context-pack.md"
       },
       "cross_repo_contracts": {

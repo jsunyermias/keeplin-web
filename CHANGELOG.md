@@ -66,6 +66,15 @@ has no published version yet.
 - `docs/cross-repo-contracts.txt` pinning `sync-change-envelope`.
 - `docs/review-debt.md`, `.github/` templates and the CI workflow.
 
+**Knowledge graph**
+
+- `scripts/check-graph.sh` builds the Graphify graph, validates that the corpus matches
+  `.graphifyignore`, that cross-file relationships survive and that the top hubs are real
+  TypeScript entities, then rebuilds and fails if the same tree yields different structure.
+- A `Knowledge graph up to date` CI job publishes `graphify-out/` as the
+  `knowledge-graph-<commit SHA>` artifact, with `graphifyy` pinned to 0.9.25.
+- `.claude/settings.example.json` with the optional, self-disabling Graphify hooks.
+
 ### Notes
 
 - ADR 0001 is **accepted**. The companion contract, its TypeScript grammar port and the
@@ -80,6 +89,8 @@ has no published version yet.
 - HTTP Basic credentials cannot be attached to a browser WebSocket handshake; see
   `SECURITY.md`.
 - No automated dependency audit runs in CI yet.
+- The graph check is optional locally and enforced in CI: without `GRAPHIFY_REQUIRED=1` it
+  skips when Graphify is absent, so no contributor is required to install it.
 
 ### Not yet present
 

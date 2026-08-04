@@ -42,6 +42,18 @@ npm run check:docs
 npm run check:tooling
 ```
 
+CI additionally builds and validates the knowledge graph with a pinned extractor. To
+reproduce that locally:
+
+```bash
+pip install graphifyy==0.9.25
+GRAPHIFY_REQUIRED=1 ./scripts/check-graph.sh
+```
+
+Without `GRAPHIFY_REQUIRED` the check skips when Graphify is absent, so a contributor never
+has to install it; CI sets the variable and a missing tool is a hard failure there. The
+generated `graphify-out/` directory is ignored and must never be staged or committed.
+
 `npm run check:docs` is the documentation contract. `npm run check:tooling` runs the Python
 unit tests for the tool that enforces it — a defect in the checker must fail independently
 of the contract it checks.
@@ -120,6 +132,9 @@ Rules:
   `SECURITY.md` and `docs/adr/*.md`.
 - Companions are graph outputs only in the documentation sense. The direction is
   code → graph → companion, never companion → graph.
+- `scripts/check-graph.sh` generates the graph twice, validates the corpus exclusions and
+  report quality, and fails when the same tree produces different deterministic structure.
+  CI then publishes the ignored output; contributors do not commit it.
 - The generated `graphify-out/` directory is ignored and must never be staged or committed.
 
 ## Documentation & Knowledge Consistency Policy
