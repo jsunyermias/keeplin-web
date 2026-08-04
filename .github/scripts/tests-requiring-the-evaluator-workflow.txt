@@ -13,16 +13,18 @@
 #
 # Two mechanisms guard this list, in different places:
 #
-#   - scripts/tests/test_ported_files.py, test_every_skipped_name_matches_exactly_one_declared_
-#     test: parses every test() declaration in check-review-loop.test.js and requires each name
-#     below to match exactly one. Identity, so a rename or a duplicate fails.
+#   - scripts/tests/test_ported_files.py, test_every_skipped_name_matches_exactly_one_real_test:
+#     runs `node --test` and requires each name below to equal exactly one name the runner
+#     actually produced. Identity against the runtime, so a rename or a duplicate fails.
 #   - the "Test review-loop evaluator" step in ci.yml: requires total-minus-run to equal the
 #     number of names below. Cardinality only, which is why the test above exists.
 #
-# An earlier version of this header credited the Python test with the first guarantee before it
-# had been written. It had not: it checked only that the list was non-empty and documented. The
-# review of round 2 caught the header describing a mechanism that did not exist, which is the
-# defect this repository exists to prevent, in the file least entitled to it.
+# This header has now been wrong twice, in the same way, and that is worth leaving on the record.
+# Round 2 caught it crediting the Python test with a guarantee before that test was written. Round
+# 3 caught the replacement claiming "identity" while the test parsed JavaScript with a regex that
+# turned the suite's one template literal into a `.*` wildcard -- so renaming the value the loop
+# iterates left every name here still matching. The test now derives names from `node --test`
+# output instead of reading the source, which is why the claim above can be made plainly.
 
 pre_fix_raw_comment_terminator_recovery_is_terminal_only_and_documented
 trusted_workflow_journals_raw_pre_projection_findings_for_recovery

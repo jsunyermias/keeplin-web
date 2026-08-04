@@ -200,8 +200,10 @@ thing that would actually run is not here.
 
 **Residual risks.**
 
-- *A policy nobody enforces decays.* Mitigated only partly: checks 11 and 12 are real, but no
-  check verifies that a ledger was filled in honestly.
+- *A policy nobody enforces decays.* Mitigated only partly: checks 10 and 11 are real — the
+  ledger's row states and the bounded-history anchor — but no check verifies that a ledger was
+  filled in honestly. Checks 12 and 13 do not help here: they pin the ported files and the job
+  coupling, which is a different failure mode.
 - *Enrolment is fixed, not discovered.* `check-bounded-history.py` names its surfaces
   literally. A new document making the same bounded claim is not enrolled until someone adds
   it, and nothing detects the omission.
@@ -209,7 +211,7 @@ thing that would actually run is not here.
   satisfies it. That is deliberate — the checker makes no rendered-visibility claim — but it
   means the anchor can be present and invisible to a reader.
 - *A library nobody runs reads as machinery that works.* A reader who sees
-  `.github/scripts/check-review-loop.js` and 139 passing tests may conclude the loop is
+  `.github/scripts/check-review-loop.js` and 124 passing tests may conclude the loop is
   enforced. It is not: nothing in this repository executes that file. Mitigated by prose in
   three documents and by nothing mechanical. Keeping the workflow out of the repository is what
   makes the claim structurally true rather than merely asserted.
@@ -259,8 +261,10 @@ pull requests mergeable without recording why.
   canonical sentence without the anchor.
 - **Negative check performed:** the checker was run against a fixture tree with each surface
   gutted in turn, confirming it fails closed per surface rather than only in aggregate.
-- `node --test .github/scripts/check-review-loop.test.js` — the evaluator's own 139 tests, run
-  locally and as the last step of the `check` job.
+- The evaluator's own suite — **124 of its 139 tests**, run locally and as the last step of the
+  `check` job. The other 15 read the absent workflow; running the suite unfiltered fails them.
+  The filtered command is in `AGENTS.md` and `.github/scripts/README.md`, derived from
+  `.github/scripts/tests-requiring-the-evaluator-workflow.txt`.
 - `./scripts/check-ported-files.py` — check 12, with mutation tests over a single appended byte,
   each file replaced in turn, a missing file, a missing manifest, a comments-only manifest, a
   malformed line and a well-formed but wrong hash.
@@ -270,14 +274,15 @@ pull requests mergeable without recording why.
 - **Verbatim-copy check performed, and now mechanized:** the three `.js` files were compared
   against `jsunyermias/keeplin` at commit
   [`be18dd4`](https://github.com/jsunyermias/keeplin/commit/be18dd451835f045acb41948926d14d32078db88)
-  and are identical. The hashes in `.github/scripts/ported-from-keeplin.sha256` are taken from
-  `keeplin`'s blobs rather than from the copies, so they also disprove the copy having been
-  wrong on arrival — which a manifest generated from the copy could not do. `README.md` is the
-  one deliberate divergence; the copies are also in `.prettierignore` so a formatter pass cannot
+  and are identical. The hashes in `.github/scripts/ported-from-keeplin.sha256` were generated
+  from `keeplin`'s blobs rather than from the copies — but the checker is offline and cannot
+  verify that, as stated under *Decision* above. What makes a wrongly-born copy detectable is
+  that the generation step is reproducible, not the local verification. `README.md` is the one
+  deliberate divergence; the copies are also in `.prettierignore` so a formatter pass cannot
   destroy the property before check 12 notices.
 - Not verifiable here, and stated rather than assumed: **nothing tests that the evaluator works
-  against this repository.** Its 139 tests are unit tests over fixtures; they pass identically
-  in a repository where the evaluator has never run. The first real evidence arrives only at
+  against this repository.** The 124 that run here are unit tests over fixtures; they pass
+  identically in a repository where the evaluator has never run. The first real evidence arrives only at
   stage 3, and stage 3 is exactly the step this ADR says not to take yet. That is an accepted
   gap, not an oversight.
 

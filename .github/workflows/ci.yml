@@ -60,8 +60,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The companion tooling uses only the Python standard library, so both docs
-      # steps run before `npm ci` — a broken lockfile still gets a docs verdict.
+      # Node is set up before the docs steps because one tooling test derives the
+      # evaluator's real test names by running `node --test`, which needs 22+ for
+      # --test-skip-pattern. Both docs steps still run before `npm ci`, so a broken
+      # lockfile or an unavailable registry still gets a docs verdict.
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
       - name: Test companion tooling
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
@@ -69,12 +77,6 @@ jobs:
       # byte-identical to its source, and the context manifest is current.
       - name: Check companion docs
         run: ./scripts/check-docs.sh
-
-      - name: Install Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
 
       - name: Install dependencies
         run: npm ci

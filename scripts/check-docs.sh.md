@@ -55,8 +55,8 @@ the final `exit 1` carries it.
 ## check-docs
 
 **Identification** — the whole script: the header comment documenting the thirteen checks,
-shell options, the per-source loop, the two delegated checks and the exit path. Marker
-`# md:check-docs`. A shell source is one block unless it declares functions; the `err`
+shell options, the per-source loop, the six whole-repository checks — one inline, five
+delegated — and the exit path. Marker `# md:check-docs`. A shell source is one block unless it declares functions; the `err`
 helper is a one-line assignment inside the same block rather than a separate declaration
 worth its own marker.
 
@@ -244,8 +244,9 @@ Details that are easy to get wrong when editing it:
   `grep -vE '// md:'` exemption is what lets markers through. The documented false-positive
   is a string literal containing ` // `; the fix is to reword the string, since the
   alternative is a shell-level TypeScript parser.
-- **The two delegated checks are not short-circuited.** Each assigns `fail=1` rather than
-  exiting, so a stale manifest and a stale fence are reported together.
+- **No delegated check is short-circuited.** Checks 8, 9, 11, 12 and 13 each assign `fail=1`
+  rather than exiting, so a stale manifest, a stale fence, a dropped anchor, an edited ported
+  file and a broken job coupling are all reported in one pass.
 - **Check 10's `awk -F'|'`** reads the fifth pipe-delimited field, which is the `State` column
   of the review ledger — the leading `|` makes field 1 empty, so `State` is field 5, not 4.
   The row pattern requires `F-` followed by at least three digits, which is the ledger's own

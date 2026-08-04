@@ -110,36 +110,46 @@ class PortedFileHashes(unittest.TestCase):
             if line.strip() and not line.strip().startswith("#")
         ]
 
-    def declared_test_patterns(self):
-        """Every `test("…")` / `test(`…`)` declaration, as a regex.
+    def runtime_test_names(self):
+        """The evaluator's real test names, taken from `node --test` TAP output.
 
-        A template literal becomes a wildcard: `test(`x ${y} z`)` matches "x anything z". The
-        suite has exactly one such declaration today, and it produces two of the skipped names.
+        An earlier version parsed `test("…")` declarations out of the JavaScript with a regex,
+        turning each template literal into a `.*` wildcard. The round-3 review showed that is not
+        identity: `test(`x ${refusal.state} y`)` matches "x anything y", so changing the array
+        the loop iterates left every listed name still matching. A regex over JavaScript cannot
+        see what the runtime produces; the runtime can.
+
+        Node 22+ is required (`--test-skip-pattern` elsewhere in the same contract) and its
+        absence is a failure rather than a skip: a guard that silently stops running is the
+        defect this file exists to prevent.
         """
-        suite = (REPO / ".github/scripts/check-review-loop.test.js").read_text(encoding="utf-8")
-        patterns = []
-        for quote, body in re.findall(r'^\s*test\((["`])((?:[^"`\\]|\\.)*)\1', suite, re.MULTILINE):
-            if quote == "`":
-                parts = re.split(r"\$\{[^}]*\}", body)
-                patterns.append("".join(re.escape(p) for p in parts[:1])
-                                + "".join(".*" + re.escape(p) for p in parts[1:]))
-            else:
-                patterns.append(re.escape(body))
-        return patterns
+        suite = REPO / ".github/scripts/check-review-loop.test.js"
+        try:
+            completed = subprocess.run(
+                ["node", "--test", str(suite)], capture_output=True, text=True, cwd=REPO
+            )
+        except (OSError, ValueError) as error:  # pragma: no cover - environment failure
+            self.fail(f"node is required to derive the evaluator's test names: {error}")
+        names = re.findall(r"^(?:not )?ok \d+ - (.*?)(?: # (?:SKIP|TODO).*)?$",
+                           completed.stdout, re.MULTILINE)
+        self.assertTrue(names, f"no TAP results parsed from node --test:\n{completed.stderr[:400]}")
+        return names
 
-    def test_every_skipped_name_matches_exactly_one_declared_test(self):
-        """Identity, not cardinality.
+    def test_every_skipped_name_matches_exactly_one_real_test(self):
+        """Identity, not cardinality, and against the runtime rather than the source text.
 
         The CI step asserts `total - ran == len(list)`, which a pathological list could satisfy
-        by having one name match zero tests and another match two. This closes that: each name
-        must name exactly one real test, so a re-port that renames or duplicates one fails here.
+        by having one name match zero tests and another match two. This closes that: each listed
+        name must equal exactly one name the runner actually produced, so a rename — including one
+        inside the template literal, which the previous regex could not see — fails here.
         """
-        patterns = self.declared_test_patterns()
-        self.assertGreater(len(patterns), 100, "test declarations were not parsed")
+        names = self.runtime_test_names()
+        self.assertEqual(
+            len(names), 139, "the pinned suite changed size; re-port and update this expectation"
+        )
         for name in self.skipped_names():
             with self.subTest(name=name):
-                matches = [p for p in patterns if re.fullmatch(p, name)]
-                self.assertEqual(len(matches), 1, f"{name!r} matched {len(matches)} declarations")
+                self.assertEqual(names.count(name), 1, f"{name!r} occurs {names.count(name)} times")
 
     def test_the_skip_list_is_non_empty_and_free_of_duplicates(self):
         """An empty or duplicated list would make the CI arithmetic assertion vacuous."""
