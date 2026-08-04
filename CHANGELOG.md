@@ -96,14 +96,16 @@ has no published version yet.
   `check-review-loop-recovery.js` — copied byte-for-byte from `jsunyermias/keeplin` at commit
   `be18dd4`, so any future divergence stays measurable with `diff`. The three files are in
   `.prettierignore` for that reason.
-- `.github/scripts/README.md` — the same document, adapted: the paragraph on keeplin's
-  `check-review-governance.js` is removed because this repository has no such script, and a
-  porting note is added.
+- `.github/scripts/README.md` — the same document, adapted: every reference to keeplin's
+  `check-review-governance.js` is removed because this repository has no such script, and the
+  porting note, the inertness warning and the `REQUIRED_JOBS` coupling are added.
 - `.github/scripts/package.json` declaring `"type": "commonjs"`, so the copied files run
   unmodified even though the repository root is an ES module.
 - `.github/scripts/ported-from-keeplin.sha256` and `scripts/check-ported-files.py` — the
-  byte-identity of those copies as a check rather than a claim. The hashes come from `keeplin`'s
-  own blobs, so they also disprove a copy having been wrong on arrival.
+  byte-identity of those copies as a check rather than a claim. The checker is offline, so it
+  proves only that the copies match the manifest; what makes a wrongly-born copy detectable is
+  that the manifest was generated from `keeplin`'s own blobs by a step anyone can reproduce with
+  `git show be18dd4:<path> | sha256sum`.
 - `scripts/check-required-jobs.py` — asserts that the evaluator's `REQUIRED_JOBS` names jobs
   `ci.yml` defines, a coupling that previously existed only as prose in three companions.
 - `scripts/check-docs.sh` gains check 12 (ported-file hashes) and check 13 (the job coupling);
