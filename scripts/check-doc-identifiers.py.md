@@ -1,4 +1,4 @@
-# `scripts/check-doc-identifiers.py` — the check that came out of four review rounds
+# `scripts/check-doc-identifiers.py` — the check that came out of five review rounds
 
 Companion for `scripts/check-doc-identifiers.py`. Python carries **no mechanical contract** in
 this repository — `source_kind` recognizes only TypeScript and shell — so this is a convention
@@ -17,8 +17,9 @@ Nothing. It is a checker, invoked as check 14 of `scripts/check-docs.sh`. It col
 
 ## Why it exists
 
-Four rounds of independent review on PR #6 kept returning the same class of defect, in different
-files: **prose naming a mechanism more precise or more powerful than the one that exists.**
+Five rounds of independent review on PR #6 kept returning the same class of defect, in different
+files: **prose naming a mechanism more precise, more powerful or simply more current than the one
+that exists.**
 
 - Round 2 found `.github/scripts/tests-requiring-the-evaluator-workflow.txt` crediting a Python
   test with a guarantee, written before that test was.
@@ -26,6 +27,9 @@ files: **prose naming a mechanism more precise or more powerful than the one tha
   with a regex that could not deliver identity.
 - Round 4 found the fix for round 3 citing, in a `ci.yml` comment, the name that same change had
   renamed — `..._one_declared_test` where the test had become `..._one_real_test`.
+- Round 5 found this checker's own quantifier hiding the placeholders below, and a sixth stale
+  enumeration in ADR 0002 that a *different* mechanism now covers —
+  `scripts/tests/test_check_docs_inventory.py`, which compares counts rather than names.
 
 Every individual instance was one line. The reviewer's observation was that fixing instances was
 not converging, and that the shape was mechanizable: a citation is an identifier, and an
@@ -49,9 +53,11 @@ still say "pinned by `test_<name>`" about a test that pins something else entire
 here will notice.
 
 A placeholder in prose must not be shaped like an identifier, for the same reason. The short
-placeholder used here was one until the `{3,}` quantifier that hid it was removed as a real gap — a short name could be
-defined, cited and silently unresolved. Removing the arbitrary floor exposed the placeholders,
-which is the correct trade: `test_<name>` cannot be mistaken for a citation by a reader either.
+placeholders this companion once used were invisible only because `CITED` required three
+characters after `test_` while `DEFINED` required none — a real gap, since a short name could be
+defined, cited and silently unresolved. Round 5 closed it, which immediately exposed the
+placeholders. That is the correct trade: `test_<name>` cannot be mistaken for a citation by the
+checker or by a reader.
 
 The docstring says so, and a test asserts the docstring says so:
 `test_the_checker_does_not_claim_to_verify_what_a_cited_test_asserts`.
@@ -89,9 +95,13 @@ follow a rename — which is the whole point.
 This companion hit that on its first run: the paragraph above originally quoted the pre-rename
 name in full, and check 14 failed on the document explaining check 14. No escape hatch was added.
 An opt-out comment would be available to exactly the sentences most likely to be wrong, and this
-repository has now been shown four times to write those sentences confidently. History is
+repository has now been shown five times to write those sentences confidently. History is
 described instead, or the surviving fragment quoted — which costs a few words and keeps the check
 total.
+
+That decision is no longer protected by this paragraph alone: two tests pin it, one asserting no
+ignore marker exists in the source and one asserting a plausible `doc-identifiers-ignore` comment
+does not rescue a bad citation.
 
 ### It refuses to pass vacuously
 
@@ -111,6 +121,7 @@ and the check would report success over an empty set. It returns 1 instead, with
 
 `npm run check:tooling` runs the mutation tests: a citation of a nonexistent test, the same in a
 YAML comment, the same in a `.txt` surface, a filename that must not count as a citation, an
-empty definition corpus, and the assertion that the source does not overclaim.
+empty definition corpus, the assertion that the source does not overclaim, and the two that pin
+the absence of an opt-out.
 
 `npm run check:docs` runs it against the real repository.
