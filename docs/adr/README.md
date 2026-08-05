@@ -58,8 +58,18 @@ duplicating a decision.
 | # | Title | Status | Date |
 |---|-------|--------|------|
 | [0001](0001-companion-contract-for-typescript.md) | Companion contract for TypeScript sources | accepted | 2026-08-04 |
+| [0002](0002-adopt-the-keeplin-review-loop.md) | Adopt keeplin's mechanical review-loop convergence | accepted | 2026-08-04 |
 
 ADR 0001 was written alongside the repository bootstrap so the decision could be reviewed
 against working tooling rather than in the abstract, and accepted by the maintainer once
 that tooling was in `main`. Its decision body is now historical record: amend the contract
 by writing a superseding ADR, not by editing this one to match later code.
+
+ADR 0002 was accepted in the same pull request that introduces it, rather than in a
+follow-up one as 0001 was. Both routes are legitimate — the lifecycle table above requires a
+maintainer decision, not a particular number of pull requests — but the difference is worth
+knowing when reading the two headers side by side. Its decision body is likewise historical
+record from now on. In particular, **the staging it decides is part of the decision**:
+adopting it does not authorize arming the evaluator, which is the third stage and is
+explicitly withheld. Do not read "ADR 0002 is accepted" as "the review loop is enforced
+here".

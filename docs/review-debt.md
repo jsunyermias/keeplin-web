@@ -17,11 +17,14 @@ recording who reviewed it and when, not deleting the row.
 
 Record the entry in the same session the change merges, not afterwards.
 
-The two entries below break that rule, and are the only ones permitted to. Both were
+The #1 and #2 entries below break that rule and are the only ones permitted to. Both were
 merged before this file had ever been filled in, and are recorded retroactively. That
 follows from the requirement having been bypassed rather than waived — there was no moment
 of waiving at which to write the entry. It is not a precedent: an entry written after the
 fact when the requirement *was* consciously set aside is simply late.
+
+The #5 entry is that late entry. It is recorded as late rather than quietly backdated,
+because a rule whose violations are recorded as if they were compliant stops being a rule.
 
 ## Open
 
@@ -29,6 +32,7 @@ fact when the requirement *was* consciously set aside is simply late.
 |---|---|---|---|---|---|
 | [#1](https://github.com/jsunyermias/keeplin-web/pull/1) | 2026-08-04 | Claude (Anthropic) | The entire repository bootstrap: wire-type mirror, transport, change-feed client, companion tooling, governance documents (67 files, +15310) | protocol, security | [#3](https://github.com/jsunyermias/keeplin-web/issues/3) |
 | [#2](https://github.com/jsunyermias/keeplin-web/pull/2) | 2026-08-04 | Claude (Anthropic) | The ADR 0001 `proposed` → `accepted` transition across three documents (+12/−13) | normal | [#3](https://github.com/jsunyermias/keeplin-web/issues/3) |
+| [#5](https://github.com/jsunyermias/keeplin-web/pull/5) | 2026-08-04 | Claude (Anthropic) | Graphify integration: the corpus exclusions, the determinism claim, the CI job and the optional hooks | normal | _(none yet)_ |
 
 ### #1 — repository bootstrap
 
@@ -80,6 +84,54 @@ adopted — was the maintainer's decision and was made explicitly. What remains 
 that the status transition is recorded consistently across the ADR, the registry and the
 changelog, and that the registry now routes readers to a superseding ADR rather than
 implying the decision body can be edited.
+
+### #5 — Graphify integration
+
+**This entry is late**, and the file's own rule says an entry written after the fact is
+simply late rather than excused. #1 and #2 were retroactive because the requirement had been
+bypassed before this file existed; #5 has no such excuse. It merged, this file already
+existed, and no entry was written in that session. Recording that plainly is the point of the
+rule.
+
+Merged without a review being requested. No waiver was written, so this is the second path
+described above — remediation, not authorisation.
+
+**#4 is deliberately absent from this table.** It was independently reviewed before merge by
+Kimi (Moonshot), a model family other than the implementer's, which is what `AGENTS.md`
+asks for. That review produced real findings; three were accepted and one — an `EventSource`
+claim — was rejected on the grounds that the module uses `WebSocket` and sends no token. A
+reviewer checking this file's completeness should confirm that rejection independently rather
+than take the implementer's word for it, since the implementer both received and dismissed it.
+
+What an independent reviewer should go looking for:
+
+- **Whether the determinism check proves determinism.** `scripts/check-graph.sh` builds the
+  graph twice *in the same job, from the same tree, with the same pinned extractor*. That
+  detects extractor nondeterminism and nothing else. It says nothing about reproducibility
+  across machines, Python versions or a different checkout order, and the script's own
+  message should not be read as claiming more than it tests.
+- **Whether the hub assertion is meaningful or tautological.** The check asserts the top hubs
+  are real TypeScript entities. On a ten-module repository almost any extraction satisfies
+  that. Whether it would still fail on a genuinely broken graph is the question.
+- **The corpus exclusions in `.graphifyignore`.** Companion `.md` files and documentation are
+  excluded deliberately — a companion embeds its source verbatim, so indexing both would
+  double every entity and inflate exactly the hub metrics the check then validates. Verify
+  the exclusion actually covers every companion path rather than the ones that existed when
+  it was written, and that no source file was excluded along with them.
+- **The pinned `graphifyy==0.9.25` in three places** — `ci.yml`, `AGENTS.md` and
+  `check-graph.sh`'s error message. Nothing mechanical keeps them equal; a contributor
+  reproducing CI from a stale document installs a different extractor.
+- **`.claude/settings.example.json` being genuinely self-disabling.** It is offered as a
+  no-op when Graphify is absent. Whether the guard actually holds on a machine without the
+  tool, rather than failing the hook and interrupting a session, was not verified by anyone
+  independent.
+- **`GRAPHIFY_REQUIRED=1` as the only thing standing between "skipped" and "enforced".** A
+  CI change that drops the variable turns the check into a silent no-op that still reports
+  green. There is no assertion anywhere that the check actually ran.
+
+The risk class is authored judgement, as above. It is `normal` rather than `protocol` or
+`security` because no wire type, credential path or application code changed: the diff is
+tooling, CI configuration and documentation.
 
 ### How far the debt is bounded
 

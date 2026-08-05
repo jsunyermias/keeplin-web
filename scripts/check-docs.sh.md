@@ -19,7 +19,8 @@ passes, every supported source has a companion that is structurally complete and
 byte-faithful; if it fails, it names the file and the rule.
 
 **Structure.** The script is a loop over every `.ts` and `.tsx` file performing seven
-structural checks, followed by two whole-repository checks delegated to Python:
+structural checks, followed by seven whole-repository checks — one inline (check 10) and six
+delegated, five of them to Python:
 
 | # | Check | Rule |
 |---|---|---|
@@ -32,6 +33,11 @@ structural checks, followed by two whole-repository checks delegated to Python:
 | 7 | no comment lines but `// md:` markers | RULE 9 |
 | 8 | `sync-companion-code --check` (exact fences, containers, coverage) | RULE 7 |
 | 9 | `context-pack manifest --check` (manifest and cross-repo registry current) | provenance |
+| 10 | review-ledger rows carry one of four states | ADR 0002 |
+| 11 | every enrolled surface carries the bounded-history anchor, and still explains it | ADR 0002 |
+| 12 | files copied verbatim from `keeplin` still hash to their pinned upstream blobs | ADR 0002 |
+| 13 | the evaluator's `REQUIRED_JOBS` names jobs `ci.yml` defines | ADR 0002 |
+| 14 | every `test_*` identifier cited in prose resolves to a test that exists | PR #6 review |
 
 **Why checks 1–7 remain, given that check 8 subsumes most of them.** The redundancy is
 deliberate and is inherited from `jsunyermias/keeplin`. Checks 1–7 are plain `grep`/`awk`
@@ -49,9 +55,9 @@ the final `exit 1` carries it.
 
 ## check-docs
 
-**Identification** — the whole script: the header comment documenting the nine checks,
-shell options, the per-source loop, the two delegated checks and the exit path. Marker
-`# md:check-docs`. A shell source is one block unless it declares functions; the `err`
+**Identification** — the whole script: the header comment documenting the fourteen checks,
+shell options, the per-source loop, the seven whole-repository checks — one inline, six
+delegated — and the exit path. Marker `# md:check-docs`. A shell source is one block unless it declares functions; the `err`
 helper is a one-line assignment inside the same block rather than a separate declaration
 worth its own marker.
 
@@ -79,6 +85,16 @@ worth its own marker.
 #      first child or before the first marker; supported shell sources use exact
 #      '# md:'/bash pairs; write-mode sync preserves bytes outside valid fences
 #   9. the generated context manifest is current.
+#  10. review-ledger rows use exactly one of the four states defined by AGENTS.md.
+#  11. every manually enrolled journal-policy surface carries the exact bounded-history
+#      anchor as a standalone line, and still explains it somewhere else in the same
+#      document (delegated to scripts/check-bounded-history.py).
+#  12. every file copied verbatim from jsunyermias/keeplin still hashes to the upstream
+#      blob pinned for it (delegated to scripts/check-ported-files.py).
+#  13. the ported evaluator's REQUIRED_JOBS names jobs that .github/workflows/ci.yml
+#      defines (delegated to scripts/check-required-jobs.py).
+#  14. every test_* identifier cited in prose resolves to a test that exists
+#      (delegated to scripts/check-doc-identifiers.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -162,6 +178,49 @@ if ! ./scripts/context-pack manifest --check; then
   fail=1
 fi
 
+# 10. A review-ledger row may only carry one of the four states AGENTS.md defines. A typo
+#     would otherwise read as a state nothing recognizes, and a finding could sit in it
+#     forever without ever being open.
+while IFS= read -r row; do
+  state=$(awk -F'|' '{ value=$5; gsub(/^[[:space:]]+|[[:space:]]+$/, "", value); print tolower(value) }' <<<"$row")
+  case "$state" in
+    open|resolved|dismissed|advisory) ;;
+    *) err "INVALID review-ledger state '$state' (allowed: open, resolved, dismissed, advisory): $row" ;;
+  esac
+done < <(grep -RhsE '^\|[[:space:]]*F-[0-9]{3,}[[:space:]]*\|' --include='*.md' . \
+  --exclude-dir=.git --exclude-dir=graphify-out --exclude-dir=node_modules --exclude-dir=dist || true)
+
+# 11. Every enrolled journal-policy surface must carry the exact anchor, and must still
+#     explain it. Delegated so the fixed enrolment and both rules can be exercised
+#     against fixtures.
+if ! ./scripts/check-bounded-history.py; then
+  fail=1
+fi
+
+# 12. Files copied verbatim from keeplin must still hash to the upstream blobs pinned in
+#     .github/scripts/ported-from-keeplin.sha256. "It is byte-identical" is otherwise an
+#     author's word about 3,200 lines of trust-critical code nobody here can maintain.
+if ! ./scripts/check-ported-files.py; then
+  fail=1
+fi
+
+# 13. The evaluator's REQUIRED_JOBS must name jobs ci.yml actually defines. The evaluator
+#     is a verbatim copy and cannot carry its own assertion, and the coupling is two
+#     strings with no compiler between them: a rename fails as a silent never-converges,
+#     which is indistinguishable from a legitimate stall.
+if ! ./scripts/check-required-jobs.py; then
+  fail=1
+fi
+
+# 14. Prose in this repository names its mechanisms -- "pinned by test_<name>", "asserted
+#     by test_<other>". Nothing checked that the cited name existed, so four renames left
+#     documentation citing tests that were gone, twice inside the change fixing those. This
+#     resolves the name only: whether the cited test asserts what the sentence claims is
+#     still a reader's judgement, and saying otherwise would repeat the defect.
+if ! ./scripts/check-doc-identifiers.py; then
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   echo
   echo "Every supported source needs a mechanically faithful companion:"
@@ -171,7 +230,7 @@ fi
 echo "docs check OK: structure, exact fences and context manifest are consistent"
 ```
 
-**What it does** — Runs the nine checks described above and exits non-zero if any failed.
+**What it does** — Runs the fourteen checks described above and exits non-zero if any failed.
 
 Details that are easy to get wrong when editing it:
 
@@ -197,8 +256,26 @@ Details that are easy to get wrong when editing it:
   `grep -vE '// md:'` exemption is what lets markers through. The documented false-positive
   is a string literal containing ` // `; the fix is to reword the string, since the
   alternative is a shell-level TypeScript parser.
-- **The two delegated checks are not short-circuited.** Each assigns `fail=1` rather than
-  exiting, so a stale manifest and a stale fence are reported together.
+- **No delegated check is short-circuited.** Checks 8, 9, 11, 12, 13 and 14 each assign
+  `fail=1` rather than exiting, so a stale manifest, a stale fence, a dropped anchor, an edited
+  ported file, a broken job coupling and a citation of a vanished test are all reported in one
+  pass.
+- **Check 10's `awk -F'|'`** reads the fifth pipe-delimited field, which is the `State` column
+  of the review ledger — the leading `|` makes field 1 empty, so `State` is field 5, not 4.
+  The row pattern requires `F-` followed by at least three digits, which is the ledger's own
+  ID namespace; a table that happens to have five columns is not matched unless its first cell
+  looks like a finding ID.
+- **Check 10's field index was questioned in review and is correct.** The reviewer of PR #6 was
+  right to ask: a wrong index would validate the wrong column and pass everything. It reads
+  `State`.
+- **Checks 11, 12 and 13 delegate** rather than grepping inline. Each has rules worth exercising
+  against fixture trees, which a shell `grep` cannot be:
+  `scripts/tests/test_bounded_history.py` and `scripts/tests/test_ported_files.py` do that.
+- **Checks 12 and 13 exist because an independent review rejected prose as a mitigation.** Both
+  guard properties PR #6 asserted in companions and nowhere else — that 3,200 lines of ported
+  code are byte-identical to their upstream, and that the evaluator's required job names match
+  CI's. Both live *outside* the copied files, which is what makes them possible: the objection
+  to editing a verbatim copy does not apply to asserting something about it from outside.
 
 **Dependencies** —
 - `scripts/sync-companion-code` — check 8; expects: `--check` performs no writes, exits
@@ -206,6 +283,14 @@ Details that are easy to get wrong when editing it:
   attempts.
 - `scripts/context-pack` — check 9; expects: `manifest --check` performs no writes and
   fails on both a stale manifest and cross-repo registry drift.
+- `scripts/check-bounded-history.py` — check 11; expects: per-surface failure, and both the
+  anchor and explanation rules exercised against fixtures.
+- `scripts/check-ported-files.py` — check 12; expects: hashes taken from upstream blobs rather
+  than from the local copies, and no network access.
+- `scripts/check-required-jobs.py` — check 13; expects: shallow parsing that fails closed when
+  either literal stops looking the way it looks today.
+- `scripts/check-doc-identifiers.py` — check 14; expects: name resolution only, a refusal when
+  the definition corpus is empty, and no claim about what a cited test asserts.
 - `bash` (`/usr/bin/env bash`) — process substitution `< <(…)`, `[[ ]]` and
   `set -o pipefail` are not POSIX `sh`.
 - `find`, `grep -E/-o/-c/-F`, `sed`, `sort`, `uniq`, `awk`, `wc`, `tr` (POSIX toolchain) —
@@ -247,6 +332,9 @@ elsewhere)
 - The `-prune` list stays in step with `.gitignore`.
 - Only ```ts and ```tsx fences participate in the elision check.
 - The only comment lines permitted in a source are `// md:` markers.
+- A review-ledger state outside `open`/`resolved`/`dismissed`/`advisory` fails; a typo must not
+  read as a state nothing recognizes.
+- The bounded-history anchor is matched as a whole line. A near-miss is a failure, not a pass.
 - A non-zero exit means the contract is broken; there is no warning level.
 
 ---

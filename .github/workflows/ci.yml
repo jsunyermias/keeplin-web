@@ -11,6 +11,7 @@ on:
     types: [opened, synchronize, reopened, edited, ready_for_review]
 
 permissions:
+  checks: read
   contents: read
 
 jobs:
@@ -21,13 +22,55 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The trusted evaluator's whole security model rests on a pull-request token
+      # being unable to rewrite its own check runs. If that PATCH ever succeeded,
+      # a head branch could manufacture a green required check and the evaluator
+      # would be reporting on evidence the head controls. Assert the 403 rather
+      # than assume it.
+      - name: Prove pull-request token cannot rewrite check runs
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS_URL: ${{ github.api_url }}/repos/${{ github.repository }}/commits/${{ github.event.pull_request.head.sha }}/check-runs
+        run: |
+          get_status=$(curl --silent --show-error --output /tmp/check-runs-response --write-out '%{http_code}' \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "${CHECKS_URL}")
+          test "${get_status}" = 200
+          check_id=$(jq -r '.check_runs[] | select(.name == "Check, Test & Lint") | .id' /tmp/check-runs-response | head -n1)
+          test -n "${check_id}"
+          status=$(curl --silent --output /tmp/check-patch-response --write-out '%{http_code}' \
+            -X PATCH \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            "${CHECKS_URL%/commits/*}/check-runs/${check_id}" \
+            -d '{"output":{"title":"permission canary","summary":"must be forbidden"}}')
+          test "${status}" = 403
+          # A 403 alone is not the claim. GitHub also returns 403 for secondary rate
+          # limiting, and a rate-limited PATCH would certify a permission boundary
+          # that was never measured. Assert the denial reason from the body this step
+          # already saved. If GitHub rewords the message the step goes red and someone
+          # re-reads it, which is the correct failure direction for a security canary.
+          jq -e '.message | test("not accessible"; "i")' /tmp/check-patch-response > /dev/null
+
       - name: Install Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # The companion tooling uses only the Python standard library, so both docs
-      # steps run before `npm ci` — a broken lockfile still gets a docs verdict.
+      # Node is set up before the docs steps because one tooling test derives the
+      # evaluator's real test names by running `node --test`. That needs Node 18+, not
+      # 22; the 22 pinned below is for --test-skip-pattern, which the evaluator step
+      # further down uses. Both docs steps still run before `npm ci`, so a broken
+      # lockfile or an unavailable registry still gets a docs verdict.
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
       - name: Test companion tooling
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
@@ -35,12 +78,6 @@ jobs:
       # byte-identical to its source, and the context manifest is current.
       - name: Check companion docs
         run: ./scripts/check-docs.sh
-
-      - name: Install Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -59,6 +96,38 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Runs last on purpose: a review-loop regression should not abort the job
+      # before the docs, type, test and build verdicts have been reported.
+      #
+      # 15 of the 139 tests read .github/workflows/review-loop-evaluator.yml, which
+      # this repository deliberately does not carry. Their subject is absent, so they
+      # are skipped by exact name rather than by a prefix that could quietly swallow
+      # tests that do apply. The count is printed so the reduction stays visible.
+      - name: Test review-loop evaluator
+        shell: bash
+        run: |
+          list=.github/scripts/tests-requiring-the-evaluator-workflow.txt
+          skipped=$(grep -cvE '^[[:space:]]*(#|$)' "$list")
+          echo "Skipping ${skipped} tests whose subject is the absent evaluator workflow."
+          pattern=$(grep -vE '^[[:space:]]*(#|$)' "$list" \
+            | sed 's/[][\.^$*+?(){}|]/\\&/g' | paste -sd'|' -)
+          # The unfiltered run is EXPECTED to exit non-zero: the listed tests read a workflow
+          # this repository does not carry, so they fail rather than pass vacuously. It runs
+          # only to count declared tests, so its status is discarded deliberately and in the
+          # open. `shell: bash` above pins `-eo pipefail`, so this must not rely on the default
+          # shell lacking pipefail -- which is what made an earlier version of this step work
+          # by accident.
+          total=$(node --test .github/scripts/check-review-loop.test.js 2>/dev/null \
+            | awk '/^# tests /{print $3}') || true
+          test -n "${total}"
+          node --test --test-skip-pattern="^(${pattern})\$" \
+            .github/scripts/check-review-loop.test.js | tee /tmp/evaluator-tests
+          ran=$(awk '/^# tests /{print $3}' /tmp/evaluator-tests)
+          # Cardinality only. That each name matches exactly ONE declared test is asserted by
+          # test_every_skipped_name_matches_exactly_one_real_test in check:tooling, which
+          # closes the composition where one name matches zero and another matches two.
+          test "$((total - ran))" = "${skipped}"
 
   graph:
     # This name is the branch-protection required-check identifier. Renaming it

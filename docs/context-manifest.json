@@ -54,6 +54,16 @@
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
+            "value": "A review-ledger state outside `open`/`resolved`/`dismissed`/`advisory` fails; a typo must not read as a state nothing recognizes."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The bounded-history anchor is matched as a whole line. A near-miss is a failure, not a pass."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
             "value": "A non-zero exit means the contract is broken; there is no warning level."
           },
           {
@@ -65,6 +75,26 @@
             "basis": "dependency-expectation",
             "origin": "INFERRED",
             "value": "`manifest --check` performs no writes and fails on both a stale manifest and cross-repo registry drift."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "per-surface failure, and both the anchor and explanation rules exercised against fixtures."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "hashes taken from upstream blobs rather than from the local copies, and no network access."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "shallow parsing that fails closed when either literal stops looking the way it looks today."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "name resolution only, a refusal when the definition corpus is empty, and no claim about what a cited test asserts."
           },
           {
             "basis": "dependency-expectation",

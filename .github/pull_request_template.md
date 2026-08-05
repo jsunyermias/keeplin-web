@@ -47,6 +47,41 @@ These are claims made by the implementer and must remain distinct from CI eviden
 | `npm run check:tooling` | |
 | `GRAPHIFY_REQUIRED=1 ./scripts/check-graph.sh` when applicable | |
 
+## Review ledger
+
+Every finding raised in the review loop, with a stable ID and exactly one state. A finding
+**blocks** only when it is *reified* — named as something that fails mechanically: a test, a
+property, a contract assertion, or a `scripts/check-docs.sh` check. A finding that cannot be
+reduced to a failing check is `advisory`: recorded, not blocking. A `dismissed` finding cites
+the priority decision or accepted ADR that settles it, and re-raising it does not reopen it
+unless the code in its area changed. See
+[ADR 0002](../docs/adr/0002-adopt-the-keeplin-review-loop.md).
+
+States: `open` · `resolved` · `dismissed` · `advisory`. An `open` finding must name a failing
+check; leave `Reified by` as `advisory` only for a finding that is not blocking.
+`scripts/check-docs.sh` check 10 rejects any other state.
+
+| ID | Round | Reified by | State | Resolution |
+|---|---|---|---|---|
+
+<!-- keeplin-review-loop-metadata {"genesisEvidence":null,"tombstones":[]} -->
+
+### Round log
+
+`Blocking` is the size of `{red required checks} ∪ {open reified findings}` and must shrink
+strictly each round. A repeated loop-state hash, or no shrink for 3 rounds, escalates to the
+maintainer and is recorded in [`docs/review-stalls.md`](../docs/review-stalls.md). Required
+jobs must explicitly report `success`; skipped, neutral, missing and unknown are not green.
+
+| Round | Loop-state hash | Blocking |
+|---|---|---|
+
+**No evaluator computes these fields in this repository yet** — see ADR 0002. Fill them in by
+hand and do not describe a pull request as converged as though a machine said so.
+
+Convergence is not review. This section is a separate, conjunctive requirement: a pull
+request can converge above and still be unmergeable for want of an independent reviewer.
+
 ## Verified by CI
 
 <!-- Complete from GitHub checks, not from the author's local claims. -->

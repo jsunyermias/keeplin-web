@@ -8,3 +8,12 @@ docs/context-manifest.json
 # Companion documents embed source verbatim. Reformatting them would rewrite the
 # fences that scripts/sync-companion-code keeps byte-identical to the source.
 *.md
+
+# The review-loop evaluator is a byte-for-byte copy of the same files in
+# jsunyermias/keeplin, which is the only thing keeping the two comparable with
+# `diff`. Prettier disagrees with keeplin's style; letting it reformat here would
+# turn every future upstream change into an unreadable whitespace diff. Changes to
+# these files belong upstream, not in a formatter pass.
+.github/scripts/check-review-loop.js
+.github/scripts/check-review-loop.test.js
+.github/scripts/check-review-loop-recovery.js

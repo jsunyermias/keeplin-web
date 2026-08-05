@@ -20,6 +20,16 @@
 #      first child or before the first marker; supported shell sources use exact
 #      '# md:'/bash pairs; write-mode sync preserves bytes outside valid fences
 #   9. the generated context manifest is current.
+#  10. review-ledger rows use exactly one of the four states defined by AGENTS.md.
+#  11. every manually enrolled journal-policy surface carries the exact bounded-history
+#      anchor as a standalone line, and still explains it somewhere else in the same
+#      document (delegated to scripts/check-bounded-history.py).
+#  12. every file copied verbatim from jsunyermias/keeplin still hashes to the upstream
+#      blob pinned for it (delegated to scripts/check-ported-files.py).
+#  13. the ported evaluator's REQUIRED_JOBS names jobs that .github/workflows/ci.yml
+#      defines (delegated to scripts/check-required-jobs.py).
+#  14. every test_* identifier cited in prose resolves to a test that exists
+#      (delegated to scripts/check-doc-identifiers.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -100,6 +110,49 @@ fi
 
 # 9. Context provenance and pack routing must describe the current companions.
 if ! ./scripts/context-pack manifest --check; then
+  fail=1
+fi
+
+# 10. A review-ledger row may only carry one of the four states AGENTS.md defines. A typo
+#     would otherwise read as a state nothing recognizes, and a finding could sit in it
+#     forever without ever being open.
+while IFS= read -r row; do
+  state=$(awk -F'|' '{ value=$5; gsub(/^[[:space:]]+|[[:space:]]+$/, "", value); print tolower(value) }' <<<"$row")
+  case "$state" in
+    open|resolved|dismissed|advisory) ;;
+    *) err "INVALID review-ledger state '$state' (allowed: open, resolved, dismissed, advisory): $row" ;;
+  esac
+done < <(grep -RhsE '^\|[[:space:]]*F-[0-9]{3,}[[:space:]]*\|' --include='*.md' . \
+  --exclude-dir=.git --exclude-dir=graphify-out --exclude-dir=node_modules --exclude-dir=dist || true)
+
+# 11. Every enrolled journal-policy surface must carry the exact anchor, and must still
+#     explain it. Delegated so the fixed enrolment and both rules can be exercised
+#     against fixtures.
+if ! ./scripts/check-bounded-history.py; then
+  fail=1
+fi
+
+# 12. Files copied verbatim from keeplin must still hash to the upstream blobs pinned in
+#     .github/scripts/ported-from-keeplin.sha256. "It is byte-identical" is otherwise an
+#     author's word about 3,200 lines of trust-critical code nobody here can maintain.
+if ! ./scripts/check-ported-files.py; then
+  fail=1
+fi
+
+# 13. The evaluator's REQUIRED_JOBS must name jobs ci.yml actually defines. The evaluator
+#     is a verbatim copy and cannot carry its own assertion, and the coupling is two
+#     strings with no compiler between them: a rename fails as a silent never-converges,
+#     which is indistinguishable from a legitimate stall.
+if ! ./scripts/check-required-jobs.py; then
+  fail=1
+fi
+
+# 14. Prose in this repository names its mechanisms -- "pinned by test_<name>", "asserted
+#     by test_<other>". Nothing checked that the cited name existed, so four renames left
+#     documentation citing tests that were gone, twice inside the change fixing those. This
+#     resolves the name only: whether the cited test asserts what the sentence claims is
+#     still a reader's judgement, and saying otherwise would repeat the defect.
+if ! ./scripts/check-doc-identifiers.py; then
   fail=1
 fi
 
