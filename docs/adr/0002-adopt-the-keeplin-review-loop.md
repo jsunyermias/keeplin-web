@@ -255,7 +255,7 @@ pull requests mergeable without recording why.
 
 ## Verification plan
 
-- `npm run check:docs` — checks 10 to 13 run repository-wide.
+- `npm run check:docs` — checks 10 to 14 run repository-wide.
 - `npm run check:tooling` — mutation tests over the anchor checker: a near-miss anchor, a
   non-standalone anchor, a missing surface, each surface checked independently, and the
   canonical sentence without the anchor.

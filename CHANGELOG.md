@@ -111,6 +111,10 @@ has no published version yet.
 - `scripts/check-docs.sh` gains check 12 (ported-file hashes), check 13 (the job coupling) and
   check 14 (cited test identifiers resolve); check 11 now also requires each enrolled surface to
   still *explain* the anchor, not merely carry it.
+- `scripts/tests/test_check_docs_inventory.py` — the round-3 fix named the delegated checks one
+  by one so "the next addition has to touch a list rather than a number". Check 14 was that
+  addition and ADR 0002's enumeration went stale anyway, so the trap is now mechanical: every
+  prose enumeration of `check-docs.sh`'s checks is compared against the script.
 - `scripts/check-doc-identifiers.py` — the answer to a pattern four review rounds kept finding:
   prose naming a mechanism that had been renamed or never existed. It resolves every `test_*`
   identifier cited in `.md`, `.yml` and `.txt` surfaces against the tests that exist, and found a

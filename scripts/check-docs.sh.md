@@ -212,9 +212,9 @@ if ! ./scripts/check-required-jobs.py; then
   fail=1
 fi
 
-# 14. Prose in this repository names its mechanisms -- "pinned by test_x", "asserted by
-#     test_y". Nothing checked that test_x existed, so four renames left documentation
-#     citing tests that were gone, twice inside the change fixing the previous two. This
+# 14. Prose in this repository names its mechanisms -- "pinned by test_<name>", "asserted
+#     by test_<other>". Nothing checked that the cited name existed, so four renames left
+#     documentation citing tests that were gone, twice inside the change fixing those. This
 #     resolves the name only: whether the cited test asserts what the sentence claims is
 #     still a reader's judgement, and saying otherwise would repeat the defect.
 if ! ./scripts/check-doc-identifiers.py; then

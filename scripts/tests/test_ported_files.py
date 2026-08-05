@@ -1,4 +1,5 @@
-"""Mutation tests for the verbatim-port hash checker and the required-jobs coupling checker."""
+"""Mutation tests for the ported-file hash checker, the required-jobs coupling checker and the
+citation checker."""
 
 import os
 import re
@@ -315,3 +316,22 @@ class DocIdentifierResolution(unittest.TestCase):
         """The one claim it must not make is the one that would repeat the defect."""
         source = self.CHECK.read_text(encoding="utf-8")
         self.assertIn("does not and cannot prove", source)
+
+    def test_no_opt_out_marker_is_honoured(self):
+        """"No escape hatch" was a decision, and until now it was protected only by prose.
+
+        An opt-out would be reachable by exactly the sentences most likely to be wrong: a
+        citation someone could not make resolve. Removing it later should be a deliberate act
+        that fails this test, not a quiet addition nobody notices.
+        """
+        source = self.CHECK.read_text(encoding="utf-8")
+        for marker in ("noqa", "doc-identifiers-ignore", "check-14-ignore", "# skip-citation"):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, source)
+
+    def test_a_document_cannot_opt_out_of_the_citation_check(self):
+        """The behavioural half: a plausible opt-out comment must not rescue a bad citation."""
+        (self.root / "doc.md").write_text(
+            "<!-- doc-identifiers-ignore -->\nPinned by `test_a_renamed_one`.\n", encoding="utf-8"
+        )
+        self.assertEqual(run(self.CHECK, self.root).returncode, 1)

@@ -45,8 +45,13 @@ it exists to catch.
 
 Check 14 proves the cited test exists. It cannot prove the cited test asserts what the
 surrounding sentence claims — that would require understanding the sentence. A companion may
-still say "pinned by `test_x`" about a `test_x` that pins something else entirely, and no check
+still say "pinned by `test_<name>`" about a test that pins something else entirely, and no check
 here will notice.
+
+A placeholder in prose must not be shaped like an identifier, for the same reason. The short
+placeholder used here was one until the `{3,}` quantifier that hid it was removed as a real gap — a short name could be
+defined, cited and silently unresolved. Removing the arbitrary floor exposed the placeholders,
+which is the correct trade: `test_<name>` cannot be mistaken for a citation by a reader either.
 
 The docstring says so, and a test asserts the docstring says so:
 `test_the_checker_does_not_claim_to_verify_what_a_cited_test_asserts`.

@@ -10,8 +10,11 @@
 # header said it -- the third overpromise in this file. Four of them do:
 # trusted evaluator declares its exact least-privilege permission set, trusted_workflow_ignores_
 # push_runs, trusted_workflow_queues_pending_runs_and_documents_the_queue_bound, and trusted
-# workflow cannot execute or interpolate pull-request-head content. The rest assert adapter and
-# journal behaviour and merely happen to read the workflow while doing it.
+# workflow cannot execute or interpolate pull-request-head content. Ten of the remaining eleven
+# assert adapter and journal behaviour and merely happen to read the workflow while doing it. The
+# eleventh, pre_fix_raw_comment_terminator_recovery_is_terminal_only_and_documented, asserts
+# documentation properties and reads the companion rather than the workflow -- which is why "the
+# rest" was wrong here too, on the fourth attempt at this paragraph.
 #
 # This list is a COVERAGE REDUCTION and is meant to be read as one. It is not a convenience:
 # 15 of the evaluator's 139 tests do not run here, and the security properties they pin are

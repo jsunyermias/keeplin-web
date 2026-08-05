@@ -58,10 +58,15 @@ generated `graphify-out/` directory is ignored and must never be staged or commi
 states and check 11 requires the bounded-history anchor — and prose explaining it — in every
 enrolled document, delegated to `scripts/check-bounded-history.py`.
 
-Check 14 requires every `test_*` identifier cited in prose to resolve to a test that exists.
-Four review rounds on PR #6 kept finding documentation naming a mechanism stronger or older than
-the one present; this closes the *name* half mechanically. Whether the cited test asserts what
-the sentence claims is still a reader's judgement — do not write prose that implies otherwise.
+Check 14 requires every `test_*` identifier cited in prose to resolve to a test that exists, and
+`scripts/tests/test_check_docs_inventory.py` requires every prose enumeration of these checks —
+the companion's table, its spelled-out count, its delegated-check list, the ADR's range — to match
+the script. Adding a check means touching those lists; they fail if you don't.
+
+Both exist because five review rounds on PR #6 kept finding documentation naming a mechanism
+stronger, older or differently-shaped than the one present. They close the *name* and *count*
+halves mechanically. Whether the cited test asserts what the sentence claims is still a reader's
+judgement — do not write prose that implies otherwise.
 
 Checks 12 and 13 guard the ported evaluator from outside it: check 12 hashes every verbatim copy
 against `keeplin`'s blobs at the commit pinned in `.github/scripts/ported-from-keeplin.sha256`,

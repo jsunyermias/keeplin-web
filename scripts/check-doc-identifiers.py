@@ -30,8 +30,10 @@ SURFACES = ("*.md", ".github/workflows/*.yml", ".github/scripts/*.txt")
 PRUNE = {"node_modules", "graphify-out", "dist", "coverage", ".git"}
 DEFINED = re.compile(r"^\s*def (test_[a-z0-9_]+)\s*\(", re.MULTILINE)
 # A citation is a bare identifier. `test_foo.py` is a filename, not a test, so a trailing
-# extension disqualifies the match.
-CITED = re.compile(r"\btest_[a-z0-9_]{3,}\b(?!\.py)")
+# extension disqualifies the match. The quantifier matches DEFINED's: an earlier `{3,}` meant a
+# short name could be defined, cited, and silently unresolved -- a gap that depended on nobody
+# writing `test_ab`.
+CITED = re.compile(r"\btest_[a-z0-9_]+\b(?!\.py)")
 
 
 def _defined(root: Path) -> set[str]:
