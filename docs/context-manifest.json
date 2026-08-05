@@ -94,6 +94,11 @@
           {
             "basis": "dependency-expectation",
             "origin": "INFERRED",
+            "value": "name resolution only, a refusal when the definition corpus is empty, and no claim about what a cited test asserts."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
             "value": "GNU or BSD behaviour compatible for these flags, which holds on the `ubuntu-latest` runner and on macOS."
           }
         ]

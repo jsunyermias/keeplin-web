@@ -108,9 +108,14 @@ has no published version yet.
   `git show be18dd4:<path> | sha256sum`.
 - `scripts/check-required-jobs.py` — asserts that the evaluator's `REQUIRED_JOBS` names jobs
   `ci.yml` defines, a coupling that previously existed only as prose in three companions.
-- `scripts/check-docs.sh` gains check 12 (ported-file hashes) and check 13 (the job coupling);
-  check 11 now also requires each enrolled surface to still *explain* the anchor, not merely
-  carry it.
+- `scripts/check-docs.sh` gains check 12 (ported-file hashes), check 13 (the job coupling) and
+  check 14 (cited test identifiers resolve); check 11 now also requires each enrolled surface to
+  still *explain* the anchor, not merely carry it.
+- `scripts/check-doc-identifiers.py` — the answer to a pattern four review rounds kept finding:
+  prose naming a mechanism that had been renamed or never existed. It resolves every `test_*`
+  identifier cited in `.md`, `.yml` and `.txt` surfaces against the tests that exist, and found a
+  fifth instance on its first run that no review round had reported. It proves the name resolves
+  and explicitly claims nothing about what the cited test asserts.
 - `.github/workflows/ci.yml` gains `checks: read`, a permission canary asserting that a
   pull-request token gets **403** *for the right reason* when it tries to rewrite its own check
   run, and the evaluator's test suite as its last step.
@@ -118,8 +123,8 @@ has no published version yet.
   `.github/scripts/tests-requiring-the-evaluator-workflow.txt`. They assert properties of the
   absent evaluator workflow, so their subject does not exist; the properties they pin stay
   unverified in this repository until stage 3. Two guards, in different places: a tooling test
-  requires each listed name to match exactly one declared test (identity), and CI requires
-  total-minus-run to equal the list length (cardinality).
+  requires each listed name to equal exactly one name `node --test` actually produced (identity),
+  and CI requires total-minus-run to equal the list length (cardinality).
 - `.github/scripts/README.md` becomes the third bounded-history enrolled surface, alongside
   `AGENTS.md` and `docs/review-stalls.md`.
 
@@ -144,8 +149,8 @@ has no published version yet.
 - **Nothing computes convergence here, and `.github/workflows/review-loop-evaluator.yml` is
   deliberately absent.** A workflow file on the default branch is executable by definition and
   cannot be shipped switched off: with no `CI_WORKFLOW_ID` variable it would fail on every CI
-  completion — a permanent alarm, not an unarmed gate. The library and its 139 tests are here;
-  the thing that would run them is not. **ADR 0002 says not to add it yet**: `keeplin`'s own
+  completion — a permanent alarm, not an unarmed gate. The library and its test suite are here,
+  and 124 of the 139 tests run in this CI; the thing that would run *the library* is not. **ADR 0002 says not to add it yet**: `keeplin`'s own
   register shows an exitless `GENESIS` stall, and this repository's empty journal would
   reproduce it.
 - The graph check is optional locally and enforced in CI: without `GRAPHIFY_REQUIRED=1` it

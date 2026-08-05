@@ -2,9 +2,16 @@
 # (or its companion) and therefore cannot run in this repository, which deliberately does not
 # carry that workflow. See docs/adr/0002-adopt-the-keeplin-review-loop.md, stage 2.
 #
-# These are not tests that fail. They are tests whose subject is absent: each asserts a property
-# of the workflow file -- its permission set, its trigger filtering, its concurrency bound, that
-# it interpolates no pull-request content. With no workflow, there is nothing for them to assert.
+# These are not tests that fail here for a defect. Every one of them reads the workflow file or
+# its companion, which this repository does not carry, so each fails on a missing file rather
+# than on a broken assertion.
+#
+# "Each asserts a property of the workflow" would be too strong, and an earlier version of this
+# header said it -- the third overpromise in this file. Four of them do:
+# trusted evaluator declares its exact least-privilege permission set, trusted_workflow_ignores_
+# push_runs, trusted_workflow_queues_pending_runs_and_documents_the_queue_bound, and trusted
+# workflow cannot execute or interpolate pull-request-head content. The rest assert adapter and
+# journal behaviour and merely happen to read the workflow while doing it.
 #
 # This list is a COVERAGE REDUCTION and is meant to be read as one. It is not a convenience:
 # 15 of the evaluator's 139 tests do not run here, and the security properties they pin are

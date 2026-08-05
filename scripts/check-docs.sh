@@ -28,6 +28,8 @@
 #      blob pinned for it (delegated to scripts/check-ported-files.py).
 #  13. the ported evaluator's REQUIRED_JOBS names jobs that .github/workflows/ci.yml
 #      defines (delegated to scripts/check-required-jobs.py).
+#  14. every test_* identifier cited in prose resolves to a test that exists
+#      (delegated to scripts/check-doc-identifiers.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -142,6 +144,15 @@ fi
 #     strings with no compiler between them: a rename fails as a silent never-converges,
 #     which is indistinguishable from a legitimate stall.
 if ! ./scripts/check-required-jobs.py; then
+  fail=1
+fi
+
+# 14. Prose in this repository names its mechanisms -- "pinned by test_x", "asserted by
+#     test_y". Nothing checked that test_x existed, so four renames left documentation
+#     citing tests that were gone, twice inside the change fixing the previous two. This
+#     resolves the name only: whether the cited test asserts what the sentence claims is
+#     still a reader's judgement, and saying otherwise would repeat the defect.
+if ! ./scripts/check-doc-identifiers.py; then
   fail=1
 fi
 

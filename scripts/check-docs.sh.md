@@ -19,8 +19,8 @@ passes, every supported source has a companion that is structurally complete and
 byte-faithful; if it fails, it names the file and the rule.
 
 **Structure.** The script is a loop over every `.ts` and `.tsx` file performing seven
-structural checks, followed by six whole-repository checks — one inline (check 10) and five
-delegated, four of them to Python:
+structural checks, followed by seven whole-repository checks — one inline (check 10) and six
+delegated, five of them to Python:
 
 | # | Check | Rule |
 |---|---|---|
@@ -37,6 +37,7 @@ delegated, four of them to Python:
 | 11 | every enrolled surface carries the bounded-history anchor, and still explains it | ADR 0002 |
 | 12 | files copied verbatim from `keeplin` still hash to their pinned upstream blobs | ADR 0002 |
 | 13 | the evaluator's `REQUIRED_JOBS` names jobs `ci.yml` defines | ADR 0002 |
+| 14 | every `test_*` identifier cited in prose resolves to a test that exists | PR #6 review |
 
 **Why checks 1–7 remain, given that check 8 subsumes most of them.** The redundancy is
 deliberate and is inherited from `jsunyermias/keeplin`. Checks 1–7 are plain `grep`/`awk`
@@ -54,8 +55,8 @@ the final `exit 1` carries it.
 
 ## check-docs
 
-**Identification** — the whole script: the header comment documenting the thirteen checks,
-shell options, the per-source loop, the six whole-repository checks — one inline, five
+**Identification** — the whole script: the header comment documenting the fourteen checks,
+shell options, the per-source loop, the seven whole-repository checks — one inline, six
 delegated — and the exit path. Marker `# md:check-docs`. A shell source is one block unless it declares functions; the `err`
 helper is a one-line assignment inside the same block rather than a separate declaration
 worth its own marker.
@@ -92,6 +93,8 @@ worth its own marker.
 #      blob pinned for it (delegated to scripts/check-ported-files.py).
 #  13. the ported evaluator's REQUIRED_JOBS names jobs that .github/workflows/ci.yml
 #      defines (delegated to scripts/check-required-jobs.py).
+#  14. every test_* identifier cited in prose resolves to a test that exists
+#      (delegated to scripts/check-doc-identifiers.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -209,6 +212,15 @@ if ! ./scripts/check-required-jobs.py; then
   fail=1
 fi
 
+# 14. Prose in this repository names its mechanisms -- "pinned by test_x", "asserted by
+#     test_y". Nothing checked that test_x existed, so four renames left documentation
+#     citing tests that were gone, twice inside the change fixing the previous two. This
+#     resolves the name only: whether the cited test asserts what the sentence claims is
+#     still a reader's judgement, and saying otherwise would repeat the defect.
+if ! ./scripts/check-doc-identifiers.py; then
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   echo
   echo "Every supported source needs a mechanically faithful companion:"
@@ -218,7 +230,7 @@ fi
 echo "docs check OK: structure, exact fences and context manifest are consistent"
 ```
 
-**What it does** — Runs the thirteen checks described above and exits non-zero if any failed.
+**What it does** — Runs the fourteen checks described above and exits non-zero if any failed.
 
 Details that are easy to get wrong when editing it:
 
@@ -244,9 +256,10 @@ Details that are easy to get wrong when editing it:
   `grep -vE '// md:'` exemption is what lets markers through. The documented false-positive
   is a string literal containing ` // `; the fix is to reword the string, since the
   alternative is a shell-level TypeScript parser.
-- **No delegated check is short-circuited.** Checks 8, 9, 11, 12 and 13 each assign `fail=1`
-  rather than exiting, so a stale manifest, a stale fence, a dropped anchor, an edited ported
-  file and a broken job coupling are all reported in one pass.
+- **No delegated check is short-circuited.** Checks 8, 9, 11, 12, 13 and 14 each assign
+  `fail=1` rather than exiting, so a stale manifest, a stale fence, a dropped anchor, an edited
+  ported file, a broken job coupling and a citation of a vanished test are all reported in one
+  pass.
 - **Check 10's `awk -F'|'`** reads the fifth pipe-delimited field, which is the `State` column
   of the review ledger — the leading `|` makes field 1 empty, so `State` is field 5, not 4.
   The row pattern requires `F-` followed by at least three digits, which is the ledger's own
@@ -276,6 +289,8 @@ Details that are easy to get wrong when editing it:
   than from the local copies, and no network access.
 - `scripts/check-required-jobs.py` — check 13; expects: shallow parsing that fails closed when
   either literal stops looking the way it looks today.
+- `scripts/check-doc-identifiers.py` — check 14; expects: name resolution only, a refusal when
+  the definition corpus is empty, and no claim about what a cited test asserts.
 - `bash` (`/usr/bin/env bash`) — process substitution `< <(…)`, `[[ ]]` and
   `set -o pipefail` are not POSIX `sh`.
 - `find`, `grep -E/-o/-c/-F`, `sed`, `sort`, `uniq`, `awk`, `wc`, `tr` (POSIX toolchain) —

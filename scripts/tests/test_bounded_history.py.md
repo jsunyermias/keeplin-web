@@ -51,11 +51,12 @@ Those are documentation assertions in a test file, which is unusual and delibera
 they protect is a claim about what the checker does *not* guarantee, and that is exactly the
 kind of sentence that gets confidently rewritten into something false.
 
-### `test_enrolment_matches_the_checker_and_the_evaluator_is_not_yet_enrolled`
+### `test_enrolment_matches_the_checker_and_covers_the_evaluator`
 
-Pins the current two-surface enrolment against the checker's own source, and asserts that
-`.github/scripts/README.md` is **not** yet enrolled. When the evaluator lands, that file will
-exist and must be enrolled in the same change — this test fails until it is, rather than
+Pins the three-surface enrolment against the checker's own source, so the list in the test and
+the list in `SURFACES` cannot drift apart. `.github/scripts/README.md` joined that list in the
+change that ported the evaluator's library; before then the test asserted its *absence*, so the
+file could not arrive unenrolled — this test failed until it was, rather than
 letting a surface arrive unenrolled and unnoticed.
 
 ## Cross-file couplings

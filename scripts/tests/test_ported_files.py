@@ -119,9 +119,13 @@ class PortedFileHashes(unittest.TestCase):
         the loop iterates left every listed name still matching. A regex over JavaScript cannot
         see what the runtime produces; the runtime can.
 
-        Node 22+ is required (`--test-skip-pattern` elsewhere in the same contract) and its
-        absence is a failure rather than a skip: a guard that silently stops running is the
-        defect this file exists to prevent.
+        This needs only `node --test` and its TAP `# tests` line, which is Node 18+. The 22
+        pinned in CI is for `--test-skip-pattern`, used by the evaluator step rather than here;
+        an earlier version of this docstring attributed that requirement to this test, which was
+        the same prose-above-mechanism defect the surrounding work exists to correct.
+
+        Node's absence is a failure rather than a skip: a guard that silently stops running is
+        the defect this file exists to prevent.
         """
         suite = REPO / ".github/scripts/check-review-loop.test.js"
         try:
@@ -251,3 +255,63 @@ class RequiredJobsCoupling(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DocIdentifierResolution(unittest.TestCase):
+    """The check that closes the class of defect four review rounds kept finding."""
+
+    CHECK = REPO / "scripts" / "check-doc-identifiers.py"
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        (self.root / "scripts" / "tests").mkdir(parents=True)
+        (self.root / "scripts" / "tests" / "test_example.py").write_text(
+            "def test_a_real_one(self):\n    pass\n", encoding="utf-8"
+        )
+        (self.root / "doc.md").write_text("Pinned by `test_a_real_one`.\n", encoding="utf-8")
+
+    def test_the_real_repository_passes(self):
+        result = run(self.CHECK, REPO)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_intact_fixtures_pass(self):
+        self.assertEqual(run(self.CHECK, self.root).returncode, 0)
+
+    def test_a_citation_of_a_nonexistent_test_fails(self):
+        (self.root / "doc.md").write_text("Pinned by `test_a_renamed_one`.\n", encoding="utf-8")
+        result = run(self.CHECK, self.root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("test_a_renamed_one", result.stdout)
+        self.assertIn("doc.md:1", result.stdout)
+
+    def test_yaml_comments_are_a_scanned_surface(self):
+        """F-101 lived in a ci.yml comment, which no other check can reach."""
+        workflow = self.root / ".github" / "workflows"
+        workflow.mkdir(parents=True)
+        (workflow / "ci.yml").write_text("# see test_a_ghost\n", encoding="utf-8")
+        result = run(self.CHECK, self.root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(".github/workflows/ci.yml:1", result.stdout)
+
+    def test_txt_surfaces_are_scanned(self):
+        """The skip-list header is a .txt file and has been wrong three times."""
+        scripts = self.root / ".github" / "scripts"
+        scripts.mkdir(parents=True)
+        (scripts / "list.txt").write_text("# guarded by test_a_ghost\n", encoding="utf-8")
+        self.assertEqual(run(self.CHECK, self.root).returncode, 1)
+
+    def test_a_filename_is_not_a_citation(self):
+        (self.root / "doc.md").write_text("See `test_ported_files.py`.\n", encoding="utf-8")
+        self.assertEqual(run(self.CHECK, self.root).returncode, 0)
+
+    def test_no_definitions_refuses_rather_than_passing_vacuously(self):
+        (self.root / "scripts" / "tests" / "test_example.py").unlink()
+        result = run(self.CHECK, self.root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("vacuously", result.stdout)
+
+    def test_the_checker_does_not_claim_to_verify_what_a_cited_test_asserts(self):
+        """The one claim it must not make is the one that would repeat the defect."""
+        source = self.CHECK.read_text(encoding="utf-8")
+        self.assertIn("does not and cannot prove", source)
