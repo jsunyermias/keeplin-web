@@ -423,6 +423,16 @@
         },
         {
           "origin": "INFERRED",
+          "path": "src/components/NoteGrid.tsx",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/components/Composer.tsx",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
           "path": "src/env.d.ts",
           "required": false
         }
@@ -470,17 +480,27 @@
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
-            "value": "List items are keyed by `note.id`, never by array index."
-          },
-          {
-            "basis": "authored-invariant",
-            "origin": "INFERRED",
             "value": "All styling resolves through `App.module.css` and the `--kp-*` tokens; no inline styles and no literal colour values."
           },
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
             "value": "Both effects are correct under Strict Mode double-invocation."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The shell owns the top bar and the primary drawer; a view mode owns only its content region. Grid mode is the only mode implemented — ADR 0003 proposes the second."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Creating a note does not optimistically insert it. The change feed drives the refetch, so the list shown is always the daemon's, never a client guess."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Search filters the page already in memory; it is not `/search` and does not claim to be."
           },
           {
             "basis": "dependency-expectation",
@@ -531,46 +551,6 @@
             "basis": "dependency-expectation",
             "origin": "INFERRED",
             "value": "`DaemonError` extends it, which is what routes daemon failures down the message branch rather than through `String()`."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "the functional updater form (`setRevision((current) => current + 1)`) sees the latest value, which is what makes the empty dependency array on the feed effect correct."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "the returned function runs on unmount and before each re-run, which both cleanups rely on."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "it honours the `AbortSignal` and rejects with `DaemonError` on any non-2xx."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "the returned disposer permanently stops reconnection, which is what makes it safe to return as effect cleanup under Strict Mode's double-invocation."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "it is total and never throws."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "a stable module-level identity, so the feed effect is not torn down on re-render."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "each key read exists, since a typo yields `undefined` and an unstyled element rather than an error."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "`signal.aborted` is `true` inside the rejection handler after `abort()`, which is what suppresses the spurious error."
           }
         ]
       },
@@ -579,13 +559,15 @@
         "value": [
           "Overview",
           "DAEMON",
+          "VIEWS",
           "fn describeError",
+          "fn matchesQuery",
           "fn App"
         ]
       },
       "purpose": {
         "origin": "EXTRACTED",
-        "value": "`src/App.tsx` — the application shell and the first vertical slice"
+        "value": "`src/App.tsx` — the shared shell and grid mode"
       },
       "risk": {
         "basis": [
@@ -1821,6 +1803,339 @@
       "source": {
         "origin": "EXTRACTED",
         "value": "src/api/types.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/components/Composer.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "An empty or whitespace-only draft is never submitted."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The component never calls the daemon; it reports a draft and the caller decides."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Both fields are controlled, so clearing state clears the DOM."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every input carries an accessible name that survives the placeholder disappearing."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The collapsed affordance is a real `<button>`, keyboard-reachable without extra handlers."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "All styling resolves through `--kp-*` tokens; no inline styles, no literal colours."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "state updates are batched and the component re-renders."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it may fail, and this component is not told. The caller owns error reporting, which in `src/App.tsx` means the shell's error line."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn Composer"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/Composer.tsx` — the collapsed note composer"
+      },
+      "risk": {
+        "basis": [
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/Composer.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteCard.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteGrid.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteGrid.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`data-pinned` is set to `undefined`, never `false`, so the attribute is absent when unpinned."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`formatUpdated` never throws and never returns `Invalid Date`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The machine-readable timestamp stays on `dateTime`; the rendered label is locale-dependent and must not be parsed back."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Empty title and empty body render nothing rather than an empty element."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "All styling resolves through `--kp-*` tokens; no inline styles, no literal colours."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the component returns exactly one element, never `null`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the serialized shape of `keeplin-core`'s note, with `is_pinned` and `is_starred` in `snake_case` as `serde` emits them."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "Vite hashes them, so `.card` here cannot collide with `.card` in another module."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`title` and `body` are always present as strings (possibly empty), never `null`. A serialized `Option<String>` would break this and is a wire-type change."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn formatUpdated",
+          "fn NoteCard"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/NoteCard.tsx` — one note as a card"
+      },
+      "risk": {
+        "basis": [
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteCard.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteGrid.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteCard.tsx",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Cards are keyed by `note.id`, never by array index."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every note appears in exactly one group; nothing is dropped and nothing is duplicated."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This module never sorts — the daemon's order is preserved inside each group."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The \"Otras\" heading exists only when a pinned group is rendered above it."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "CSS `columns` decouples visual order from DOM order; that is a known, recorded trade."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "All styling resolves through `--kp-*` tokens; no inline styles, no literal colours."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`is_pinned` is a boolean, always present."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "renders one note and keys nothing itself."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "one note in, one element out, no key of its own."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn partitionByPin",
+          "fn NoteGrid"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/NoteGrid.tsx` — the masonry of cards, pinned first"
+      },
+      "risk": {
+        "basis": [
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteGrid.tsx"
       },
       "tests": {
         "origin": "INFERRED",

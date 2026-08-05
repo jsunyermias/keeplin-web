@@ -59,6 +59,7 @@ duplicating a decision.
 |---|-------|--------|------|
 | [0001](0001-companion-contract-for-typescript.md) | Companion contract for TypeScript sources | accepted | 2026-08-04 |
 | [0002](0002-adopt-the-keeplin-review-loop.md) | Adopt keeplin's mechanical review-loop convergence | accepted | 2026-08-04 |
+| [0003](0003-dual-mode-shell-and-pane-layout.md) | One shell, two view modes: card grid and editing panes | proposed | 2026-08-05 |
 
 ADR 0001 was written alongside the repository bootstrap so the decision could be reviewed
 against working tooling rather than in the abstract, and accepted by the maintainer once
