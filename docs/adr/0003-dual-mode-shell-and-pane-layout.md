@@ -1,12 +1,14 @@
 # 0003 — One shell, two view modes: card grid and editing panes
 
-- Status: proposed
-- Date: 2026-08-05
+- Status: accepted
+- Date: 2026-08-05 (accepted 2026-08-06)
 - Decision owners: repository maintainer
 - Scope: keeplin-web
 - Issue: follow-up to the bootstrap — "imitar el layout de Keep con personalidad" and "dos modos
   de vista que partan del mismo sistema base"
-- Acceptance PR: link once the ADR is accepted
+- Acceptance PR: [#8](https://github.com/jsunyermias/keeplin-web/pull/8) — the same pull request
+  that introduces it, as ADR 0002 was. What that PR *implements* is grid mode only; acceptance
+  authorizes the rest, it does not mean the rest is present.
 - Supersedes: none
 - Superseded by: none
 
@@ -78,7 +80,7 @@ A single `AppShell` owns three fixed regions and one slot:
 |---|---|---|
 | Top bar | brand, search, mode switch, connection status | identical |
 | Primary drawer | Notas · Destacadas · Cuadernos · Etiquetas · Papelera | identical |
-| Secondary drawer | absent | present — note tree, outline or backlinks |
+| Secondary drawer | absent | present — the notebook and note tree |
 | Content | masonry grid + composer | 1–3 editing panes |
 
 The shell knows nothing about cards or editors. A mode is a module that declares whether it wants
@@ -93,6 +95,21 @@ The bound is deliberate and worth defending: below three the arrangement is desc
 sentence and fits a laptop; above three each pane is too narrow to write in, and the layout model
 has to become a tree rather than a list — which is the point where option C stops being
 avoidable. If three ever proves too few, that is a new decision, not a constant to bump.
+
+### What the secondary drawer holds
+
+**The notebook and note tree**, and nothing else for now.
+
+This was the one question left open when the ADR was written, and the maintainer answered it at
+acceptance rather than deferring it. The reason it is the tree and not an outline or a backlink
+panel: without hierarchical navigation, opening a *second* note into a *specific* pane depends
+entirely on the search field, which makes the mode awkward on its first day. An outline and a
+backlink panel are both useful and neither is load-bearing — the mode works without them.
+
+Both remain candidates and neither is decided here. An outline requires parsing note bodies, and
+backlinks require either a daemon endpoint or client-side filtering over `NoteLink`; each is a
+later decision. If the drawer eventually holds more than one of them, how they coexist — tabs, a
+stack, a switcher — is part of that decision and not of this one.
 
 ### Where the arrangement is stored
 
@@ -141,8 +158,10 @@ for the last-used arrangement rather than the source of truth.
   told nothing. Accepted; `/profile` is the fix and it costs a cross-repo change.
 - *Three panes is a guess.* It is bounded, documented and cheap to revisit — but it is a guess,
   made without usage data, on a project with one user.
-- *The secondary drawer has no content decided.* This ADR says panes mode gets one; what goes in
-  it — tree, outline, backlinks — is a later decision, and the drawer may ship near-empty first.
+- *The secondary drawer's content is decided; its depth is not.* It holds the notebook and note
+  tree. How that tree behaves on a large corpus — lazy loading, collapse state, whether it
+  persists alongside the pane arrangement — is not settled here, and the first version may be a
+  flat list of notebooks before it is a tree.
 
 ## Compatibility, migration, and rollback
 

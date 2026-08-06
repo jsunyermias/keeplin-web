@@ -56,9 +56,10 @@ has no published version yet.
   composer, the pinned split, search-first, the drawer. Rejected: elevation, tonal fills,
   ripple, the sans body face, 8px radii. A card is separated from the page by a border,
   never by a shadow.
-- Grid mode only. [ADR 0003](docs/adr/0003-dual-mode-shell-and-pane-layout.md) proposes the
-  second mode — the panes layout — and is `proposed`, so the mode switch, the secondary
-  drawer, the panes and the persisted arrangement are deliberately absent.
+- Grid mode only. [ADR 0003](docs/adr/0003-dual-mode-shell-and-pane-layout.md) decides the
+  second mode — the panes layout — and is accepted, but this change predates the decision:
+  the mode switch, the secondary drawer, the panes and the persisted arrangement are absent
+  and are the next piece of work, not part of this one.
 
 **Frontend tests**
 
@@ -171,11 +172,14 @@ has no published version yet.
   convergence rule by reference, and the three-stage staging, are both settled. Acceptance
   does **not** authorize stage 3: the evaluator stays unarmed until the genesis blocker has
   an answer.
-- ADR 0003 is **`proposed`**, and `proposed` does not authorize implementation. Grid mode
-  and the shared shell are here because adding components and stylesheets needs no ADR; the
-  panes mode, the mode switch, the secondary drawer and the persisted arrangement are not,
-  because rendering architecture and client-side persistence do. Do not read "grid mode
-  shipped" as "the dual-mode decision is taken".
+- ADR 0003 is **accepted**, in the same pull request that introduces it, as 0002 was.
+  Settled: one shell owning the top bar and primary drawer, a mode owning only its content
+  region and whether a secondary drawer exists, panes holding one note each and arranged
+  horizontally with a hard bound of three, the arrangement in `localStorage` under one
+  versioned key and validated on read, and the secondary drawer holding the notebook and
+  note tree. Acceptance authorizes all of that; **none of it is implemented yet.** What is
+  here is grid mode on the shared shell. Do not read "ADR 0003 is accepted" as "the second
+  mode exists".
 - **The daemon must be same-origin.** `keeplin-daemon` sends no CORS headers, so a browser
   on another origin has every request to it blocked. Development goes through the Vite
   proxy; production requires the built assets and the daemon behind one origin. Verified in
