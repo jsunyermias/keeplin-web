@@ -1916,6 +1916,95 @@
     {
       "companion": {
         "origin": "EXTRACTED",
+        "value": "src/components/NoteCard.test.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteCard.tsx",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Tests are top-level `test(...)` calls; no `describe` container."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Test names are `snake_case` sentences stating the asserted rule."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "No locale-dependent string is ever asserted literally."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The file runs under the `node` Vitest environment; nothing here may touch the DOM."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The component itself is not rendered here, and this file does not claim it is covered."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`test` registers a top-level case."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it is a pure function of its string argument and never throws."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn format_updated_falls_back_to_the_raw_string_when_unparseable",
+          "fn format_updated_never_renders_the_invalid_date_marker",
+          "fn format_updated_shortens_a_parseable_timestamp"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/NoteCard.test.ts` — unit tests for the card's date label"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteCard.test.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npx vitest run src/components/NoteCard.test.ts"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
         "value": "src/components/NoteCard.tsx.md"
       },
       "cross_repo_contracts": {
@@ -2023,6 +2112,101 @@
         "origin": "INFERRED",
         "value": [
           "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteGrid.test.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteGrid.tsx",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Tests are top-level `test(...)` calls; no `describe` container."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Test names are `snake_case` sentences stating the asserted rule."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The fixture is a complete `Note`, never a cast or a `Partial`, so wire-type growth breaks compilation here."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Group membership is asserted from an interleaved input, never a pre-grouped one."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The file runs under the `node` Vitest environment; nothing here may touch the DOM."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The component itself is not rendered here, and this file does not claim it is covered."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`test` registers a top-level case."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn note",
+          "fn partition_by_pin_preserves_the_daemon_order_within_each_group",
+          "fn partition_by_pin_places_every_note_in_exactly_one_group",
+          "fn partition_by_pin_returns_two_empty_groups_for_an_empty_page"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/NoteGrid.test.ts` — unit tests for the pinned/unpinned split"
+      },
+      "risk": {
+        "basis": [
+          "wire"
+        ],
+        "origin": "INFERRED",
+        "value": "protocol"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteGrid.test.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npx vitest run src/components/NoteGrid.test.ts"
         ]
       }
     },

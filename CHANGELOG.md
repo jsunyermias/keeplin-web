@@ -41,8 +41,38 @@ has no published version yet.
   property, with a `prefers-color-scheme` dark palette.
 - `src/styles/global.css` — element resets, `color-scheme`, focus-visible rings and a
   `prefers-reduced-motion` block.
-- `src/App.tsx` — one vertical slice proving configuration → REST → change feed → styled
-  render, with `AbortController` cleanup and refetch-on-change semantics.
+- `src/App.tsx` — the shell: a top bar whose primary element is search, a persistent
+  navigation drawer, and a content region the view mode fills. It still carries the vertical
+  slice that proves configuration → REST → change feed → styled render, with
+  `AbortController` cleanup and refetch-on-change semantics.
+- `src/components/NoteCard.tsx` — one note as a card: optional title, optional body, and a
+  metadata footer carrying the date and the starred flag.
+- `src/components/NoteGrid.tsx` — the masonry and the pinned/unpinned split. The masonry is
+  CSS `columns`, which tiles variable-height cards without JavaScript and decouples visual
+  order from DOM order; the trade is recorded in the companion rather than left to be found.
+- `src/components/Composer.tsx` — the capture affordance, collapsed until used. It never
+  calls the daemon: it reports a draft upward and the caller decides.
+- The Keep *structure* without the Material *surface*. Kept: the masonry, the expanding
+  composer, the pinned split, search-first, the drawer. Rejected: elevation, tonal fills,
+  ripple, the sans body face, 8px radii. A card is separated from the page by a border,
+  never by a shadow.
+- Grid mode only. [ADR 0003](docs/adr/0003-dual-mode-shell-and-pane-layout.md) proposes the
+  second mode — the panes layout — and is `proposed`, so the mode switch, the secondary
+  drawer, the panes and the persisted arrangement are deliberately absent.
+
+**Frontend tests**
+
+- `src/api/http.test.ts` — 6 cases over URL assembly, credential encoding and error
+  extraction.
+- `src/components/NoteCard.test.ts` — 3 cases over `formatUpdated`: the raw-string fallback
+  for an unparseable timestamp, the invariant that `Invalid Date` never reaches a card, and
+  the happy path. No locale-dependent string is asserted literally.
+- `src/components/NoteGrid.test.ts` — 3 cases over `partitionByPin`: within-group order from
+  an interleaved input, conservation of every note across the two groups, and the empty page.
+- All 12 assert pure functions only. There is no DOM environment in this repository, so no
+  component is rendered in a test and none of these files claims otherwise; the rendering is
+  checked by looking at it. Adding `jsdom` or `happy-dom` and a component-testing library is
+  a tooling decision left to the maintainer.
 
 **Documentation contract**
 
@@ -141,6 +171,11 @@ has no published version yet.
   convergence rule by reference, and the three-stage staging, are both settled. Acceptance
   does **not** authorize stage 3: the evaluator stays unarmed until the genesis blocker has
   an answer.
+- ADR 0003 is **`proposed`**, and `proposed` does not authorize implementation. Grid mode
+  and the shared shell are here because adding components and stylesheets needs no ADR; the
+  panes mode, the mode switch, the secondary drawer and the persisted arrangement are not,
+  because rendering architecture and client-side persistence do. Do not read "grid mode
+  shipped" as "the dual-mode decision is taken".
 - **The daemon must be same-origin.** `keeplin-daemon` sends no CORS headers, so a browser
   on another origin has every request to it blocked. Development goes through the Vite
   proxy; production requires the built assets and the daemon behind one origin. Verified in
@@ -162,7 +197,12 @@ has no published version yet.
 
 ### Not yet present
 
-Routing, any component beyond `App`, a note editor, ESLint, component tests, a
-data-fetching/caching layer, endpoints beyond notes and notebooks, a production
+Routing, a note editor, ESLint, a DOM test environment and the component tests it would
+allow, a data-fetching/caching layer, endpoints beyond notes and notebooks, a production
 reverse-proxy recipe, and any client-side persistence. Each is a decision rather than a
 default, and several need an ADR first.
+
+Two behaviours are present but placeholders, and are named here rather than left to be
+discovered: search filters the 50 notes already in memory instead of calling the daemon's
+`/search`, so a match on note 51 is invisible and the user is told nothing; and four of the
+five drawer entries render and highlight without filtering anything.
