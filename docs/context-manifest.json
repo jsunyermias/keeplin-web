@@ -408,17 +408,12 @@
         },
         {
           "origin": "INFERRED",
-          "path": "src/api/notes.ts",
+          "path": "src/layout/layout.ts",
           "required": false
         },
         {
           "origin": "INFERRED",
-          "path": "src/api/events.ts",
-          "required": false
-        },
-        {
-          "origin": "INFERRED",
-          "path": "src/api/types.ts",
+          "path": "src/components/AppShell.tsx",
           "required": false
         },
         {
@@ -428,7 +423,7 @@
         },
         {
           "origin": "INFERRED",
-          "path": "src/components/Composer.tsx",
+          "path": "src/components/NoteTree.tsx",
           "required": false
         },
         {
@@ -455,102 +450,47 @@
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
-            "value": "`DAEMON` is resolved once at module scope; a per-render config would reopen the socket on every render."
+            "value": "This is the only module that holds state or calls the daemon; every component below is controlled."
           },
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
-            "value": "The daemon is same-origin by default, because `keeplin-daemon` sends no CORS headers."
+            "value": "Change frames are invalidation signals, never deltas."
           },
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
-            "value": "Change frames are invalidation signals, never deltas to apply."
+            "value": "Every state update is a functional update; nothing closes over a rendered value."
           },
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
-            "value": "Every in-flight request is abortable, and an abort is never surfaced as an error."
+            "value": "The layout is read once, lazily, and written on every change by an effect — never by a handler."
           },
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
-            "value": "The change-feed effect has an empty dependency array and returns its disposer directly."
+            "value": "`secondary` is `undefined`, never `false` or `null`, when the mode has no second drawer."
           },
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
-            "value": "All styling resolves through `App.module.css` and the `--kp-*` tokens; no inline styles and no literal colour values."
+            "value": "The daemon must be same-origin; no `VITE_` variable may carry a secret or an internal hostname."
           },
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
-            "value": "Both effects are correct under Strict Mode double-invocation."
-          },
-          {
-            "basis": "authored-invariant",
-            "origin": "INFERRED",
-            "value": "The shell owns the top bar and the primary drawer; a view mode owns only its content region. Grid mode is the only mode implemented — ADR 0003 proposes the second."
-          },
-          {
-            "basis": "authored-invariant",
-            "origin": "INFERRED",
-            "value": "Creating a note does not optimistically insert it. The change feed drives the refetch, so the list shown is always the daemon's, never a client guess."
-          },
-          {
-            "basis": "authored-invariant",
-            "origin": "INFERRED",
-            "value": "Search filters the page already in memory; it is not `/search` and does not claim to be."
+            "value": "All styling resolves through `--kp-*` tokens; no inline styles, no literal colours."
           },
           {
             "basis": "dependency-expectation",
             "origin": "INFERRED",
-            "value": "cleanup runs on unmount and before every re-run, which both effects rely on to avoid leaks."
+            "value": "cleanup runs on unmount and before every re-run, which both data effects rely on to avoid leaks."
           },
           {
             "basis": "dependency-expectation",
             "origin": "INFERRED",
-            "value": "it is React 19's element type, which is why `JSX.Element` (a global that React 19 no longer publishes by default) is not used."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "it throws on a malformed URL, which fails the module load rather than producing a silent misroute."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "the returned disposer stops reconnection permanently."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "it rejects with `DaemonError` on any non-2xx and honours the `AbortSignal`."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "the keys read on `styles` exist, since a missing one is `undefined` at runtime rather than a compile error."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "it throws rather than falling back on an invalid URL."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "the `ImportMetaEnv` shape declared in `src/env.d.ts`."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "an absolute `http:`/`https:` origin, which `normalizeBaseUrl` then accepts. This is the one browser- only dependency in the module's initialization path, which is why `loadDaemonConfig` takes it as a parameter rather than reading it itself."
-          },
-          {
-            "basis": "dependency-expectation",
-            "origin": "INFERRED",
-            "value": "`DaemonError` extends it, which is what routes daemon failures down the message branch rather than through `String()`."
+            "value": "every function is pure and none touches the DOM."
           }
         ]
       },
@@ -559,7 +499,7 @@
         "value": [
           "Overview",
           "DAEMON",
-          "VIEWS",
+          "fn browserStorage",
           "fn describeError",
           "fn matchesQuery",
           "fn App"
@@ -567,11 +507,11 @@
       },
       "purpose": {
         "origin": "EXTRACTED",
-        "value": "`src/App.tsx` — the shared shell and grid mode"
+        "value": "`src/App.tsx` — the composition root: state, data, and which mode is showing"
       },
       "risk": {
         "basis": [
-          "cors",
+          "secret",
           "token"
         ],
         "origin": "INFERRED",
@@ -1814,6 +1754,125 @@
     {
       "companion": {
         "origin": "EXTRACTED",
+        "value": "src/components/AppShell.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/layout/layout.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/events.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The shell owns the top bar and the primary drawer; a mode never renders either."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The shell holds no state and performs no data access; every value is a prop."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The shell imports nothing that renders content — no component value imports."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`data-secondary` and `aria-current` are absent rather than `\"false\"`; `aria-pressed` is not."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The secondary drawer is absent from the DOM in grid mode, not hidden with CSS."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "All styling resolves through `--kp-*` tokens; no inline styles, no literal colours."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "a small string union rendered verbatim."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "the same union the persisted layout stores."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "they may fail, and this component is not told."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "VIEWS",
+          "MODES",
+          "fn AppShell"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/AppShell.tsx` — the chrome both modes share"
+      },
+      "risk": {
+        "basis": [
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/AppShell.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
         "value": "src/components/Composer.tsx.md"
       },
       "cross_repo_contracts": {
@@ -2331,6 +2390,458 @@
     {
       "companion": {
         "origin": "EXTRACTED",
+        "value": "src/components/NotePane.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteCard.tsx",
+          "required": true
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/PaneBoard.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/PaneBoard.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A pane holds one note or nothing; `null` renders a placeholder, never an absent element."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every pane and every clear button carries a position-bearing accessible name."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`position` is zero-based; every user-facing label adds one."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The body preserves newlines and is never interpreted as markup."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The pane is read-only, and the pane itself says so."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "All styling resolves through `--kp-*` tokens; no inline styles, no literal colours."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "this returns exactly one element on both branches."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "never throws, never returns `Invalid Date`."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it empties *this* pane, and this component is not told the outcome."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn NotePane"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/NotePane.tsx` — one pane, holding one note or nothing"
+      },
+      "risk": {
+        "basis": [
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NotePane.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteTree.test.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteTree.tsx",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Tests are top-level `test(...)` calls; no `describe` container."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Test names are `snake_case` sentences stating the asserted rule."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Fixtures are complete records, never a cast or a `Partial`, so wire-type growth breaks compilation here."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Order is asserted from a fixture where the two orders disagree, never one where they agree."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Conservation is asserted three ways, because a count alone misses a drop plus a duplicate."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The file runs under the `node` Vitest environment; nothing here may touch the DOM."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The component itself is not rendered here, and this file does not claim it is covered."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn notebook",
+          "fn note",
+          "fn group_by_notebook_keeps_the_notebook_order_and_the_note_order",
+          "fn group_by_notebook_renders_a_notebook_with_no_notes",
+          "fn group_by_notebook_never_loses_a_note_whose_notebook_is_absent"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/NoteTree.test.ts` — unit tests for the tree's grouping rule"
+      },
+      "risk": {
+        "basis": [
+          "wire"
+        ],
+        "origin": "INFERRED",
+        "value": "protocol"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteTree.test.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npx vitest run src/components/NoteTree.test.ts"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteTree.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteTree.test.ts"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NoteTree.test.ts"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every note appears exactly once across `groups` and `orphans`; none is ever dropped."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A notebook with no notes still renders, as an empty group."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This module never sorts — the daemon's order is preserved in both dimensions."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`aria-current` is absent rather than `\"false\"` when a note is not open."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Entries are real `<button>`s, keyboard-reachable without extra handlers."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "An untitled note still has a non-empty accessible name."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "All styling resolves through `--kp-*` tokens; no inline styles, no literal colours."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`note.notebook_id` is always present."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn groupByNotebook",
+          "fn NoteTree",
+          "fn NoteList"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/NoteTree.tsx` — the secondary drawer's notebook and note tree"
+      },
+      "risk": {
+        "basis": [
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/NoteTree.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/components/PaneBoard.tsx.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/components/NotePane.tsx",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/layout/layout.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/env.d.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Panes are keyed by position, because a pane *is* a position — not by note identifier."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`MAX_PANES` is imported, never repeated as a literal."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Disabled controls are a courtesy; `withPaneCount` is the enforcement."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This component holds no state; every change leaves through a callback."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Panes are horizontal only and cannot be reordered or resized."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "All styling resolves through `--kp-*` tokens; no inline styles, no literal colours."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it is the same bound the layout enforces."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "one pane in, one element out, no key of its own."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "they update the persisted layout, and this component holds no state of its own."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn PaneBoard"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/components/PaneBoard.tsx` — the content region of panes mode"
+      },
+      "risk": {
+        "basis": [
+          "token"
+        ],
+        "origin": "INFERRED",
+        "value": "security"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/components/PaneBoard.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
         "value": "src/env.d.ts.md"
       },
       "cross_repo_contracts": {
@@ -2434,6 +2945,246 @@
       "source": {
         "origin": "EXTRACTED",
         "value": "src/env.d.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/layout/layout.test.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/layout/layout.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every case ADR 0003's verification plan names exists here as a test, by name."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Tests are top-level `test(...)` calls; no `describe` container."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Test names are `snake_case` sentences stating the asserted rule."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Fakes are object literals; no mocking library is used."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`STORAGE_KEY`'s literal value is asserted, so a rename cannot pass silently."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Reference identity is asserted with `toBe` where React's re-render skipping depends on it."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The file runs under the `node` Vitest environment; nothing here may touch the DOM."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`test` registers a top-level case."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn note",
+          "fn stored",
+          "fn parse_layout_defaults_when_the_key_is_absent",
+          "fn parse_layout_defaults_on_a_malformed_payload",
+          "fn parse_layout_defaults_on_an_unknown_mode",
+          "fn parse_layout_defaults_on_a_pane_count_outside_the_bound",
+          "fn parse_layout_empties_a_pane_whose_entry_is_not_an_identifier",
+          "fn parse_layout_accepts_a_layout_it_wrote_itself",
+          "fn read_layout_defaults_when_storage_is_absent_or_throws",
+          "fn write_layout_stores_under_the_versioned_key_and_swallows_failure",
+          "fn with_pane_count_clamps_into_the_bound_and_keeps_surviving_panes",
+          "fn with_note_in_pane_ignores_an_index_outside_the_layout",
+          "fn next_pane_index_prefers_the_first_empty_pane_and_falls_back_to_the_first",
+          "fn resolve_panes_empties_a_pane_naming_a_note_that_no_longer_exists"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/layout/layout.test.ts` — the untrusted-input cases ADR 0003 requires"
+      },
+      "risk": {
+        "basis": [
+          "storage"
+        ],
+        "origin": "INFERRED",
+        "value": "persistence"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/layout/layout.test.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npx vitest run src/layout/layout.test.ts"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/layout/layout.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/components/AppShell.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/components/PaneBoard.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/layout/layout.test.ts"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/components/AppShell.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/components/PaneBoard.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/layout/layout.test.ts"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Stored layout is untrusted input; every rejection falls back to `DEFAULT_LAYOUT`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Pane count is 1, 2 or 3 — validated on read and clamped on construction, never assumed."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A `Layout` is never mutated; every function returns a new object, or the same one unchanged."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A pane naming a note that no longer resolves renders empty rather than failing."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Nothing here imports React, touches the DOM, or reads `window`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The storage key carries its version; a shape change means a new key, never a migration."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "STORAGE_KEY",
+          "MAX_PANES",
+          "ViewMode",
+          "Layout",
+          "LayoutStorage",
+          "DEFAULT_LAYOUT",
+          "fn isViewMode",
+          "fn parseLayout",
+          "fn serializeLayout",
+          "fn readLayout",
+          "fn writeLayout",
+          "fn withPaneCount",
+          "fn withNoteInPane",
+          "fn nextPaneIndex",
+          "fn resolvePanes"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/layout/layout.ts` — the view mode, the panes, and the only untrusted input"
+      },
+      "risk": {
+        "basis": [
+          "storage"
+        ],
+        "origin": "INFERRED",
+        "value": "persistence"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/layout/layout.ts"
       },
       "tests": {
         "origin": "INFERRED",
