@@ -4,6 +4,12 @@
  * never hardcode a literal value. The light palette is the default and the dark
  * palette is applied by the `prefers-color-scheme` query, so a theme switch is a
  * token override and never a component rewrite.
+ *
+ * The visual direction is editorial: paper-toned surfaces, a serif face for note
+ * content, a monospace face for metadata, hairline borders and no shadows at all.
+ * That is a deliberate rejection of the Material language this layout would
+ * otherwise inherit along with its structure. Elevation, tonal fills and a sans
+ * body face are what make a note grid read as Google Keep; the grid itself is not.
  */
 
 :root {
@@ -14,33 +20,42 @@
   --kp-space-6: 1.5rem;
   --kp-space-8: 2rem;
 
-  --kp-radius-sm: 0.25rem;
-  --kp-radius-md: 0.5rem;
-  --kp-radius-lg: 0.75rem;
+  --kp-radius-sm: 2px;
+  --kp-radius-md: 3px;
+  --kp-radius-lg: 4px;
 
-  --kp-font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+  --kp-font-serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    "Times New Roman", serif;
+  --kp-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --kp-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
+  --kp-text-xs: 0.6875rem;
   --kp-text-sm: 0.8125rem;
   --kp-text-base: 0.9375rem;
-  --kp-text-lg: 1.125rem;
-  --kp-text-xl: 1.5rem;
+  --kp-text-lg: 1.0625rem;
+  --kp-text-xl: 1.375rem;
 
   --kp-line-tight: 1.25;
-  --kp-line-base: 1.55;
+  --kp-line-base: 1.6;
 
-  --kp-color-surface: #ffffff;
-  --kp-color-surface-raised: #f6f7f9;
-  --kp-color-border: #dfe3e8;
-  --kp-color-text: #14181d;
-  --kp-color-text-muted: #5b6572;
+  --kp-tracking-wide: 0.08em;
+
+  --kp-color-page: #f3f0e9;
+  --kp-color-surface: #fbf9f4;
+  --kp-color-surface-raised: #ffffff;
+  --kp-color-border: #ded7c8;
+  --kp-color-border-strong: #b9ae99;
+  --kp-color-text: #191713;
+  --kp-color-text-muted: #6b6355;
   --kp-color-accent: #2f6f4f;
   --kp-color-accent-contrast: #ffffff;
   --kp-color-danger: #a3271f;
   --kp-color-ok: #2f6f4f;
   --kp-color-warn: #8a6100;
+
+  --kp-column-width: 15rem;
+  --kp-rail-width: 12rem;
 
   --kp-focus-ring: 2px solid var(--kp-color-accent);
   --kp-focus-offset: 2px;
@@ -48,11 +63,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --kp-color-surface: #14181d;
-    --kp-color-surface-raised: #1c2229;
-    --kp-color-border: #2c343d;
-    --kp-color-text: #e8ecf1;
-    --kp-color-text-muted: #9aa5b1;
+    --kp-color-page: #14120f;
+    --kp-color-surface: #1b1915;
+    --kp-color-surface-raised: #22201b;
+    --kp-color-border: #35312a;
+    --kp-color-border-strong: #56503f;
+    --kp-color-text: #ece7dc;
+    --kp-color-text-muted: #a09884;
     --kp-color-accent: #7fc9a3;
     --kp-color-accent-contrast: #0d1116;
     --kp-color-danger: #ef8b83;

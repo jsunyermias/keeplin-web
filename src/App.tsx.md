@@ -1,4 +1,4 @@
-# `src/App.tsx` — the application shell and the first vertical slice
+# `src/App.tsx` — the shared shell and grid mode
 
 Self-contained companion for `src/App.tsx`. It documents **every code block of the source
 file, in source order, with its complete code embedded** — a reader with only this file
@@ -22,15 +22,17 @@ grep it in either direction. Each block section covers, in this fixed order:
 
 ```tsx
 // md:Overview
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 
 import { loadDaemonConfig } from "./api/config";
 import type { ChangeStreamStatus } from "./api/events";
 import { openChangeStream } from "./api/events";
-import { listNotes } from "./api/notes";
+import { createNote, listNotes } from "./api/notes";
 import type { Note } from "./api/types";
 import styles from "./App.module.css";
+import { Composer } from "./components/Composer";
+import { NoteGrid } from "./components/NoteGrid";
 ```
 
 **What it does** — `App.tsx` is the root component and, deliberately, the **only**
@@ -137,6 +139,49 @@ is served from.
 
 ---
 
+## VIEWS
+
+**Identification** — module-level constant `const VIEWS`; marker `// md:VIEWS`.
+
+**Code** — complete and verbatim:
+
+```tsx
+// md:VIEWS
+const VIEWS = [
+  "Notas",
+  "Destacadas",
+  "Cuadernos",
+  "Etiquetas",
+  "Papelera",
+] as const;
+```
+
+**What it does** — Names the entries of the primary drawer, in render order.
+
+`as const` makes the array readonly and its members literal types rather than `string`, so a
+typo in a comparison is a compile error instead of a silently false branch.
+
+**These are labels, not routes.** There is no router in this repository, so selecting an entry
+sets state and nothing else — the URL does not change and the back button does not undo it. That
+is a stated cost of ADR 0003 choosing state over routing, not an oversight, and the ADR names a
+routing decision as its expected successor.
+
+Only the first entry currently filters anything. The rest render and highlight but do not yet
+change what the grid shows; wiring them needs endpoints this repository does not call yet
+(`/tags`, the trash view) and a decision about what "Destacadas" means when search is also
+active. Shipping them inert and saying so is preferred to shipping four buttons that look
+identical but behave differently for reasons the user cannot see.
+
+**Dependencies** — none.
+
+**Used by** — the drawer in `App`, both to render the entries and to seed `view` state.
+
+**Repeated context** — the shell owns the drawer; a view mode owns only its content region. That
+split is the substance of ADR 0003 and the reason this constant lives here rather than inside a
+mode.
+
+---
+
 ## fn describeError
 
 **Identification** — exported function
@@ -172,6 +217,54 @@ helper deliberately drops them: they belong in a log line, not in a user-facing 
 
 ---
 
+## fn matchesQuery
+
+**Identification** — exported function
+`export function matchesQuery(note: Note, query: string): boolean`; marker
+`// md:fn matchesQuery`.
+
+**Code** — complete and verbatim:
+
+```tsx
+// md:fn matchesQuery
+export function matchesQuery(note: Note, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  return (
+    needle === "" ||
+    note.title.toLowerCase().includes(needle) ||
+    note.body.toLowerCase().includes(needle)
+  );
+}
+```
+
+**What it does** — Decides whether a note survives the search box. An empty or whitespace-only
+query matches everything, so clearing the box restores the full list without a separate branch.
+
+**This is client-side filtering over the page already in memory, and that is a real limitation.**
+The daemon exposes `/search`, and `src/api/notes.ts` already wraps it. This function searches the
+50 notes the first request returned, so a match on note 51 is invisible and the user is told
+nothing. It is deliberate for now — it makes the search box responsive with no request per
+keystroke and no debounce decision — but it is a placeholder for `/search`, not a design.
+
+Case folding is `toLowerCase` on both sides, which is adequate for Spanish and English and wrong
+for locales where case folding is not one-to-one. It also does not strip accents, so `cafe` does
+not find `café`. Both are the kind of thing that a real search endpoint gets right and a
+substring test does not, which is the second argument for moving to `/search`.
+
+Exported so the predicate can be unit-tested without rendering.
+
+**Dependencies** —
+- `../api/types` via `Note` — expects: `title` and `body` are always strings, possibly empty,
+  never `null`. A serialized `Option<String>` on either would throw here.
+
+**Used by** — the `useMemo` in `App` that produces the visible list.
+
+**Repeated context** — nothing mechanical connects `src/api/types.ts` to `keeplin-core`, so a
+field renamed upstream compiles cleanly here and fails at runtime. This function touching two
+fields directly makes it one of the places that would break first.
+
+---
+
 ## fn App
 
 **Identification** — exported component `export function App(): ReactElement`; marker
@@ -186,6 +279,8 @@ export function App(): ReactElement {
   const [status, setStatus] = useState<ChangeStreamStatus>("connecting");
   const [error, setError] = useState<string | undefined>(undefined);
   const [revision, setRevision] = useState(0);
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState<string>(VIEWS[0]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -213,94 +308,141 @@ export function App(): ReactElement {
     });
   }, []);
 
+  const visible = useMemo(
+    () => notes.filter((note) => matchesQuery(note, query)),
+    [notes, query],
+  );
+
   return (
     <div className={styles.shell}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Keeplin</h1>
-        <p className={styles.endpoint}>{DAEMON.baseUrl}</p>
+      <header className={styles.topbar}>
+        <span className={styles.brand}>Keeplin</span>
+        <input
+          aria-label="Buscar"
+          className={styles.search}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Buscar en las notas"
+          type="search"
+          value={query}
+        />
         <span className={styles.status} data-status={status}>
           {status}
         </span>
       </header>
+      <nav aria-label="Vistas" className={styles.rail}>
+        {VIEWS.map((name) => (
+          <button
+            aria-current={name === view || undefined}
+            className={styles.railItem}
+            key={name}
+            onClick={() => setView(name)}
+            type="button"
+          >
+            {name}
+          </button>
+        ))}
+      </nav>
       <main className={styles.main}>
+        <div className={styles.composer}>
+          <Composer
+            onCreate={(draft) => {
+              createNote(DAEMON, draft)
+                .then(() => setRevision((current) => current + 1))
+                .catch((cause: unknown) => setError(describeError(cause)));
+            }}
+          />
+        </div>
         {error !== undefined && <p className={styles.error}>{error}</p>}
-        <ul className={styles.notes}>
-          {notes.map((note) => (
-            <li className={styles.note} key={note.id}>
-              <span className={styles.noteTitle}>{note.title}</span>
-              <time className={styles.noteDate} dateTime={note.updated_at}>
-                {note.updated_at}
-              </time>
-            </li>
-          ))}
-        </ul>
+        {visible.length === 0 ? (
+          <p className={styles.empty}>Nada que mostrar todavía.</p>
+        ) : (
+          <NoteGrid notes={visible} />
+        )}
       </main>
     </div>
   );
 }
 ```
 
-**What it does** — Holds four pieces of state and runs two effects.
+**What it does** — Owns the shell, the application's state, and the two effects that keep it
+in step with the daemon.
 
-State: `notes` (the current page), `status` (feed connection state), `error` (the last
-failure message, or `undefined`), and `revision` (a monotonic counter that exists only to
-retrigger the fetch).
+State: `notes` (the current page), `status` (feed connection state), `error` (the last failure
+message, or `undefined`), `revision` (a monotonic counter that exists only to retrigger the
+fetch), `query` (the search box) and `view` (the selected drawer entry).
 
-**The fetch effect**, keyed on `[revision]`. It creates an `AbortController`, calls
-`listNotes`, and stores the page's `items`, clearing any previous error. Its cleanup
-aborts the controller, which is what prevents a resolved response from calling `setState`
-on an unmounted component. The `catch` checks `controller.signal.aborted` first and stays
-silent when true: an abort is the expected outcome of unmounting or of the next revision
-starting, and surfacing it as an error banner would flash a spurious failure on every
-change. Only a genuine failure reaches `setError`.
+**The fetch effect**, keyed on `[revision]`. It creates an `AbortController`, calls `listNotes`,
+and stores the page's `items`, clearing any previous error. Its cleanup aborts the controller,
+which is what prevents a resolved response from calling `setState` on an unmounted component. The
+`catch` checks `controller.signal.aborted` first and stays silent when true: an abort is the
+expected outcome of unmounting or of the next revision starting, and surfacing it as an error
+banner would flash a spurious failure on every change. Only a genuine failure reaches `setError`.
 
-**The change-feed effect**, keyed on `[]` — it opens once and lives for the component's
-lifetime. `openChangeStream` returns its disposer, and returning it directly from the
-effect makes cleanup exactly right by construction. `onFrame` ignores its argument and
-increments `revision` through the functional updater form, so two frames arriving in the
-same tick both count; reading `revision` from the closure would lose one and, worse, would
-force `revision` into the dependency array and reopen the socket on every change.
+**The change-feed effect**, keyed on `[]` — it opens once and lives for the component's lifetime.
+`openChangeStream` returns its disposer, and returning it directly from the effect makes cleanup
+exactly right by construction. `onFrame` ignores its argument and increments `revision` through
+the functional updater form, so two frames arriving in the same tick both count; reading
+`revision` from the closure would lose one and, worse, would force `revision` into the dependency
+array and reopen the socket on every change.
 
-Note the asymmetry: **every** frame triggers a refetch, including a `ResyncHint`. That is
-correct here rather than lazy — a resync hint means local state is unreliable, and a full
-refetch is precisely the required response. `isResyncHint` becomes necessary only once the
-component applies frames incrementally.
+Note the asymmetry: **every** frame triggers a refetch, including a `ResyncHint`. That is correct
+here rather than lazy — a resync hint means local state is unreliable, and a full refetch is
+precisely the required response. `isResyncHint` becomes necessary only once the component applies
+frames incrementally.
 
-**Render.** A header with the title, the configured endpoint and a status badge carrying
-`data-status`, so `App.module.css` styles the three states through attribute selectors
-rather than through conditional class names in the component. Then the error banner, when
-present, and the note list. Each `<li>` is keyed by `note.id` — the daemon's stable
-identifier, never the array index, so React's reconciliation survives reordering.
-`updated_at` is rendered inside a `<time dateTime={…}>`: the raw RFC 3339 string is not a
-friendly display format, but the element carries the machine-readable value correctly and
-is the right place for formatting to be added later.
+**The visible list** is a `useMemo` over `notes` and `query`. The memo is not a performance
+reflex: without it the filtered array would be a new identity on every render, which is exactly
+the kind of prop that makes a future `memo()` on `NoteGrid` useless. It is cheap and it keeps
+that door open.
+
+**Creating a note does not optimistically insert it.** `onCreate` calls `createNote` and, on
+success, bumps `revision`; the note appears when the refetch returns it. The change feed would
+have triggered that refetch anyway, so the bump only removes the round-trip's worth of latency.
+The rule this preserves is that the list on screen is always the daemon's, never a client guess —
+which matters because the feed is lossy and a guess has no way to be corrected. A failure goes to
+the same error line as a failed fetch: the composer is never told, by design.
+
+### The render is the shared shell of ADR 0003
+
+Three fixed regions and one content slot:
+
+- **The top bar** — brand, search box, and a status badge carrying `data-status` so
+  `App.module.css` styles the three connection states through attribute selectors rather than
+  conditional class names in the component.
+- **The primary drawer** — one button per `VIEWS` entry, marked with `aria-current` when
+  selected. `aria-current` is the state, and CSS reads it directly; there is no parallel
+  `isActive` class that could disagree with what a screen reader is told.
+- **The content region** — the composer, the error line when present, and either the empty
+  message or `NoteGrid`.
+
+The drawer is a `<nav aria-label="Vistas">` and the content a `<main>`, so the regions are
+navigable landmarks rather than anonymous boxes.
+
+**What is deliberately absent.** There is no mode switch, no second drawer and no panes: those
+are what ADR 0003 proposes and the maintainer has not yet accepted. What is here is the shared
+base plus grid mode, built so the decision can be reviewed against working code rather than in
+the abstract — the same route ADR 0001 took.
+
+Below 40rem the drawer is hidden by a media query rather than made collapsible. That is a
+placeholder, not a small-screen design: it keeps the layout usable on a narrow window without
+inventing a navigation pattern that the panes mode may well contradict.
 
 **Dependencies** —
-- `useState` — the four state cells; expects: the functional updater form
-  (`setRevision((current) => current + 1)`) sees the latest value, which is what makes the
-  empty dependency array on the feed effect correct.
-- `useEffect` — mount and revision effects; expects: the returned function runs on unmount
-  and before each re-run, which both cleanups rely on.
-- `listNotes` (from `./api/notes`) — the REST read; expects: it honours the `AbortSignal`
-  and rejects with `DaemonError` on any non-2xx.
-- `openChangeStream` (from `./api/events`) — the live feed; expects: the returned disposer
-  permanently stops reconnection, which is what makes it safe to return as effect cleanup
-  under Strict Mode's double-invocation.
-- `describeError` — failure formatting; expects: it is total and never throws.
-- `DAEMON` — the endpoint; expects: a stable module-level identity, so the feed effect is
-  not torn down on re-render.
-- `styles` (from `./App.module.css`) — scoped class names; expects: each key read exists,
-  since a typo yields `undefined` and an unstyled element rather than an error.
-- `AbortController` (WHATWG, global) — cancellation; expects: `signal.aborted` is `true`
-  inside the rejection handler after `abort()`, which is what suppresses the spurious
-  error.
+- `useState`, `useEffect`, `useMemo` (React) — expects: effects run after commit and their
+  cleanups run before the next run and on unmount, twice under Strict Mode.
+- `listNotes` — expects: resolves to a page whose `items` is a `Note[]`, and rejects with
+  `DaemonError` on any non-2xx.
+- `createNote` — expects: resolves once the daemon has accepted the note; the caller refetches
+  rather than trusting the returned body.
+- `openChangeStream` — expects: returns a disposer that is safe to call twice, and reports status
+  transitions through `onStatus`.
+- `NoteGrid`, `Composer` — expect: they own their own regions and reach for nothing global.
 
-**Used by** — `src/main.tsx`.
+**Used by** — `src/main.tsx`, which renders it into the DOM inside `StrictMode`.
 
-**Repeated context** — React 18+ Strict Mode mounts effects twice in development. Both
-effects are written to survive it: the fetch aborts and refetches, and the change stream's
-`stopped` latch guarantees the first disposer stops its socket for good rather than letting
-it reconnect behind the second.
+**Repeated context** — the change feed is lossy: frames are invalidation signals, never deltas.
+Every request is abortable and an abort is never surfaced as an error. All styling resolves
+through `--kp-*` tokens.
 
 ---
 
@@ -314,15 +456,18 @@ this companion.
 
 **Nodes/edges this file contributes** (top symbols by cross-file degree)
 
-- `App` — defined here; the single component and the root of the render tree (INFERRED)
+- `App` — defined here; the shell and the root of the render tree (INFERRED)
 - `describeError` — defined here; the shared failure-formatting helper (INFERRED)
+- `matchesQuery` — defined here; the client-side search predicate (INFERRED)
 
 **Direct dependencies** (files this one's symbols reference)
 
 - `src/api/config.ts` — resolves the daemon endpoint (INFERRED)
-- `src/api/notes.ts` — reads the note list (INFERRED)
+- `src/api/notes.ts` — reads the note list and creates notes (INFERRED)
 - `src/api/events.ts` — subscribes to the change feed (INFERRED)
 - `src/api/types.ts` — supplies the `Note` shape (INFERRED)
+- `src/components/NoteGrid.tsx` — the content region of grid mode (INFERRED)
+- `src/components/Composer.tsx` — the note-creation affordance (INFERRED)
 - `src/env.d.ts` — types `import.meta.env` and the CSS Module import (INFERRED)
 
 **Direct dependents** (files whose symbols reference this one)
@@ -338,10 +483,14 @@ elsewhere)
 - Change frames are invalidation signals, never deltas to apply.
 - Every in-flight request is abortable, and an abort is never surfaced as an error.
 - The change-feed effect has an empty dependency array and returns its disposer directly.
-- List items are keyed by `note.id`, never by array index.
 - All styling resolves through `App.module.css` and the `--kp-*` tokens; no inline styles
   and no literal colour values.
 - Both effects are correct under Strict Mode double-invocation.
+- The shell owns the top bar and the primary drawer; a view mode owns only its content
+  region. Grid mode is the only mode implemented — ADR 0003 proposes the second.
+- Creating a note does not optimistically insert it. The change feed drives the refetch, so
+  the list shown is always the daemon's, never a client guess.
+- Search filters the page already in memory; it is not `/search` and does not claim to be.
 
 ---
 
@@ -351,5 +500,7 @@ elsewhere)
 |---|----------------------|----------------|
 | 1 | imports (`import …`) | `// md:Overview` |
 | 2 | `DAEMON` constant | `// md:DAEMON` |
-| 3 | `describeError` function | `// md:fn describeError` |
-| 4 | `App` component | `// md:fn App` |
+| 3 | `VIEWS` constant | `// md:VIEWS` |
+| 4 | `describeError` function | `// md:fn describeError` |
+| 5 | `matchesQuery` function | `// md:fn matchesQuery` |
+| 6 | `App` component | `// md:fn App` |

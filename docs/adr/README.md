@@ -59,6 +59,7 @@ duplicating a decision.
 |---|-------|--------|------|
 | [0001](0001-companion-contract-for-typescript.md) | Companion contract for TypeScript sources | accepted | 2026-08-04 |
 | [0002](0002-adopt-the-keeplin-review-loop.md) | Adopt keeplin's mechanical review-loop convergence | accepted | 2026-08-04 |
+| [0003](0003-dual-mode-shell-and-pane-layout.md) | One shell, two view modes: card grid and editing panes | accepted | 2026-08-05 |
 
 ADR 0001 was written alongside the repository bootstrap so the decision could be reviewed
 against working tooling rather than in the abstract, and accepted by the maintainer once
@@ -73,3 +74,10 @@ record from now on. In particular, **the staging it decides is part of the decis
 adopting it does not authorize arming the evaluator, which is the third stage and is
 explicitly withheld. Do not read "ADR 0002 is accepted" as "the review loop is enforced
 here".
+
+ADR 0003 took the same route as 0002, and carries the same distinction. Acceptance authorizes
+the panes mode, the mode switch, the secondary drawer and the persisted arrangement — **none of
+which the accepting pull request implements.** That pull request lands grid mode on the shared
+shell and stops there, because it was written before the decision existed. Do not read "ADR 0003
+is accepted" as "the second mode exists". Its decision body, including the secondary drawer's
+content, is historical record from now on.
