@@ -6,7 +6,7 @@ import { loadDaemonConfig } from "./api/config";
 import type { ChangeStreamStatus } from "./api/events";
 import { openChangeStream } from "./api/events";
 import { listNotebooks } from "./api/notebooks";
-import { createNote, listNotes } from "./api/notes";
+import { createNote, listNotes, searchNotes } from "./api/notes";
 import type { Note, Notebook, Uuid } from "./api/types";
 import type { LayoutStorage } from "./layout/layout";
 import {
@@ -17,6 +17,15 @@ import {
   withPaneCount,
   writeLayout,
 } from "./layout/layout";
+import type { SearchOutcome } from "./search/search";
+import {
+  DEBOUNCE_MS,
+  SEARCH_LIMIT,
+  describeOutcome,
+  filterInMemory,
+  isSearchUnavailable,
+  normalizeQuery,
+} from "./search/search";
 import styles from "./App.module.css";
 import { AppShell, VIEWS } from "./components/AppShell";
 import { Composer } from "./components/Composer";
@@ -41,24 +50,20 @@ export function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// md:fn matchesQuery
-export function matchesQuery(note: Note, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  return (
-    needle === "" ||
-    note.title.toLowerCase().includes(needle) ||
-    note.body.toLowerCase().includes(needle)
-  );
-}
-
 // md:fn App
 export function App(): ReactElement {
   const [notes, setNotes] = useState<Note[]>([]);
+  const [more, setMore] = useState(false);
   const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [status, setStatus] = useState<ChangeStreamStatus>("connecting");
   const [error, setError] = useState<string | undefined>(undefined);
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState("");
+  const [outcome, setOutcome] = useState<SearchOutcome>({
+    source: "listing",
+    notes: [],
+    truncated: false,
+  });
   const [view, setView] = useState<string>(VIEWS[0]);
   const [layout, setLayout] = useState(() => readLayout(browserStorage()));
 
@@ -70,6 +75,7 @@ export function App(): ReactElement {
     ])
       .then(([page, shelf]) => {
         setNotes(page.items);
+        setMore(page.next_page_token !== undefined);
         setNotebooks(shelf.items);
         setError(undefined);
       })
@@ -96,10 +102,45 @@ export function App(): ReactElement {
     writeLayout(browserStorage(), layout);
   }, [layout]);
 
-  const visible = useMemo(
-    () => notes.filter((note) => matchesQuery(note, query)),
-    [notes, query],
-  );
+  useEffect(() => {
+    const needle = normalizeQuery(query);
+    if (needle === "") {
+      setOutcome({ source: "listing", notes, truncated: more });
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      searchNotes(DAEMON, { q: needle, limit: SEARCH_LIMIT }, controller.signal)
+        .then((found) => {
+          setOutcome({
+            source: "daemon",
+            notes: found,
+            truncated: found.length >= SEARCH_LIMIT,
+          });
+        })
+        .catch((cause: unknown) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          if (isSearchUnavailable(cause)) {
+            setOutcome({
+              source: "fallback",
+              notes: filterInMemory(notes, needle),
+              truncated: false,
+            });
+          } else {
+            setError(describeError(cause));
+          }
+        });
+    }, DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, notes, more]);
+
+  const visible = outcome.notes;
+  const notice = describeOutcome(outcome);
   const panes = useMemo(() => resolvePanes(layout, notes), [layout, notes]);
   const occupied = layout.panes.filter((id): id is Uuid => id !== null);
 
@@ -128,6 +169,11 @@ export function App(): ReactElement {
       view={view}
     >
       {error !== undefined && <p className={styles.error}>{error}</p>}
+      {notice !== undefined && (
+        <p className={styles.notice} data-source={outcome.source}>
+          {notice}
+        </p>
+      )}
       {layout.mode === "grid" ? (
         <>
           <div className={styles.composer}>

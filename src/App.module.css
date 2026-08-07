@@ -14,6 +14,21 @@
   padding: var(--kp-space-3) var(--kp-space-4);
 }
 
+.notice {
+  color: var(--kp-color-text-muted);
+  font-family: var(--kp-font-mono);
+  font-size: var(--kp-text-xs);
+  letter-spacing: var(--kp-tracking-wide);
+  text-transform: uppercase;
+}
+
+.notice[data-source="fallback"] {
+  border-inline-start: 3px solid var(--kp-color-warn);
+  color: var(--kp-color-warn);
+  padding-inline-start: var(--kp-space-3);
+  text-transform: none;
+}
+
 .empty {
   color: var(--kp-color-text-muted);
   font-family: var(--kp-font-serif);

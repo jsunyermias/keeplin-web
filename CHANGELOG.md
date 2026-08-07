@@ -78,6 +78,23 @@ has no published version yet.
   and the daemon models `vv` and `last_writer` because concurrent writes are expected. Debounce,
   conflict handling and unsaved-state semantics are a decision, not a `<textarea>`.
 
+- **Search asks the daemon.** `src/search/search.ts` plus a debounced, abortable effect in
+  `src/App.tsx` call `GET /search`, which is backed by an FTS5 index over title, body, tags
+  and notebook name. A match outside the loaded page is now reachable — previously it was
+  invisible.
+- **And, more to the point, the application says what it is not showing.** A truncated listing,
+  a result count, a hit limit and a degraded fallback each get their own line; silence is
+  reserved for the one state where the screen provably holds everything. Calling the endpoint
+  was the easy half of this change.
+- If the daemon has no search index it answers `503`, which is a healthy state rather than a
+  fault — `search::start` returns `Option` and the daemon keeps serving. The frontend degrades
+  to filtering the notes already loaded **and says so in a warning-coloured line**, because an
+  empty grid otherwise reads as "that note does not exist" when it exists in the daemon. Every
+  other failure still surfaces as an error: the status decides, never the message text.
+- `matchesQuery` moved from `src/App.tsx` to `src/search/search.ts`. It was exported "so it
+  could be tested" and could not be — `App.tsx` reads `window.location.origin` at module scope,
+  so importing it needs a DOM. In a module that reads no globals it is covered.
+
 **Frontend tests**
 
 - `src/api/http.test.ts` — 6 cases over URL assembly, credential encoding and error
@@ -95,7 +112,13 @@ has no published version yet.
   malformed payload, an absent key, and a pane naming a note that no longer exists. It also
   pins `STORAGE_KEY`'s literal value, so a rename — which is a data loss for every existing
   user — cannot pass silently.
-- All 27 assert pure functions only. There is no DOM environment in this repository, so no
+- `src/search/search.test.ts` — 9 cases over the search rules. The user-facing sentences are
+  asserted **verbatim**, because they are the feature: the fallback warning is pinned as
+  unconditional over every count and both truncation values, and the 503 boundary is pinned in
+  both directions and on the status rather than on the message text. One case asserts a
+  *limitation* — that the in-memory fallback does not fold accents, so `cafe` does not match
+  `café` — so closing that gap has to be deliberate.
+- All 36 assert pure functions only. There is no DOM environment in this repository, so no
   component is rendered in a test and none of these files claims otherwise; the rendering is
   checked by looking at it. Adding `jsdom` or `happy-dom` and a component-testing library is
   a tooling decision left to the maintainer.
@@ -232,9 +255,11 @@ reverse-proxy recipe. Each is a decision rather than a default, and several need
 first. Client-side persistence is no longer on this list: the pane arrangement uses
 `localStorage`, which ADR 0003 decides.
 
-Four behaviours are present but placeholders, and are named here rather than left to be
-discovered: search filters the 50 notes already in memory instead of calling the daemon's
-`/search`, so a match on note 51 is invisible and the user is told nothing; four of the five
-drawer entries render and highlight without filtering anything; the note tree re-expands
-every group on reload, because its collapse state is not persisted; and a note can only be
-created from grid mode, because the composer lives there.
+Three behaviours are present but placeholders, and are named here rather than left to be
+discovered: four of the five drawer entries render and highlight without filtering anything;
+the note tree re-expands every group on reload, because its collapse state is not persisted;
+and a note can only be created from grid mode, because the composer lives there.
+
+There is still **no pagination** — the listing is one page of 50 and there is no "load more".
+What changed is that the application no longer presents that page as the whole corpus: when a
+second page exists it says so, and points at the search box.
