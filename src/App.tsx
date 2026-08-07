@@ -5,23 +5,36 @@ import type { ReactElement } from "react";
 import { loadDaemonConfig } from "./api/config";
 import type { ChangeStreamStatus } from "./api/events";
 import { openChangeStream } from "./api/events";
+import { listNotebooks } from "./api/notebooks";
 import { createNote, listNotes } from "./api/notes";
-import type { Note } from "./api/types";
+import type { Note, Notebook, Uuid } from "./api/types";
+import type { LayoutStorage } from "./layout/layout";
+import {
+  nextPaneIndex,
+  readLayout,
+  resolvePanes,
+  withNoteInPane,
+  withPaneCount,
+  writeLayout,
+} from "./layout/layout";
 import styles from "./App.module.css";
+import { AppShell, VIEWS } from "./components/AppShell";
 import { Composer } from "./components/Composer";
 import { NoteGrid } from "./components/NoteGrid";
+import { NoteTree } from "./components/NoteTree";
+import { PaneBoard } from "./components/PaneBoard";
 
 // md:DAEMON
 const DAEMON = loadDaemonConfig(import.meta.env, window.location.origin);
 
-// md:VIEWS
-const VIEWS = [
-  "Notas",
-  "Destacadas",
-  "Cuadernos",
-  "Etiquetas",
-  "Papelera",
-] as const;
+// md:fn browserStorage
+export function browserStorage(): LayoutStorage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 
 // md:fn describeError
 export function describeError(error: unknown): string {
@@ -41,17 +54,23 @@ export function matchesQuery(note: Note, query: string): boolean {
 // md:fn App
 export function App(): ReactElement {
   const [notes, setNotes] = useState<Note[]>([]);
+  const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [status, setStatus] = useState<ChangeStreamStatus>("connecting");
   const [error, setError] = useState<string | undefined>(undefined);
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<string>(VIEWS[0]);
+  const [layout, setLayout] = useState(() => readLayout(browserStorage()));
 
   useEffect(() => {
     const controller = new AbortController();
-    listNotes(DAEMON, { page_size: 50 }, controller.signal)
-      .then((page) => {
+    Promise.all([
+      listNotes(DAEMON, { page_size: 50 }, controller.signal),
+      listNotebooks(DAEMON, {}, controller.signal),
+    ])
+      .then(([page, shelf]) => {
         setNotes(page.items);
+        setNotebooks(shelf.items);
         setError(undefined);
       })
       .catch((cause: unknown) => {
@@ -73,57 +92,70 @@ export function App(): ReactElement {
     });
   }, []);
 
+  useEffect(() => {
+    writeLayout(browserStorage(), layout);
+  }, [layout]);
+
   const visible = useMemo(
     () => notes.filter((note) => matchesQuery(note, query)),
     [notes, query],
   );
+  const panes = useMemo(() => resolvePanes(layout, notes), [layout, notes]);
+  const occupied = layout.panes.filter((id): id is Uuid => id !== null);
 
   return (
-    <div className={styles.shell}>
-      <header className={styles.topbar}>
-        <span className={styles.brand}>Keeplin</span>
-        <input
-          aria-label="Buscar"
-          className={styles.search}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar en las notas"
-          type="search"
-          value={query}
-        />
-        <span className={styles.status} data-status={status}>
-          {status}
-        </span>
-      </header>
-      <nav aria-label="Vistas" className={styles.rail}>
-        {VIEWS.map((name) => (
-          <button
-            aria-current={name === view || undefined}
-            className={styles.railItem}
-            key={name}
-            onClick={() => setView(name)}
-            type="button"
-          >
-            {name}
-          </button>
-        ))}
-      </nav>
-      <main className={styles.main}>
-        <div className={styles.composer}>
-          <Composer
-            onCreate={(draft) => {
-              createNote(DAEMON, draft)
-                .then(() => setRevision((current) => current + 1))
-                .catch((cause: unknown) => setError(describeError(cause)));
-            }}
+    <AppShell
+      mode={layout.mode}
+      onModeChange={(mode) => setLayout((current) => ({ ...current, mode }))}
+      onQueryChange={setQuery}
+      onViewChange={setView}
+      query={query}
+      secondary={
+        layout.mode === "panes" ? (
+          <NoteTree
+            notebooks={notebooks}
+            notes={visible}
+            onOpen={(id) =>
+              setLayout((current) =>
+                withNoteInPane(current, nextPaneIndex(current), id),
+              )
+            }
+            open={occupied}
           />
-        </div>
-        {error !== undefined && <p className={styles.error}>{error}</p>}
-        {visible.length === 0 ? (
-          <p className={styles.empty}>Nada que mostrar todavía.</p>
-        ) : (
-          <NoteGrid notes={visible} />
-        )}
-      </main>
-    </div>
+        ) : undefined
+      }
+      status={status}
+      view={view}
+    >
+      {error !== undefined && <p className={styles.error}>{error}</p>}
+      {layout.mode === "grid" ? (
+        <>
+          <div className={styles.composer}>
+            <Composer
+              onCreate={(draft) => {
+                createNote(DAEMON, draft)
+                  .then(() => setRevision((current) => current + 1))
+                  .catch((cause: unknown) => setError(describeError(cause)));
+              }}
+            />
+          </div>
+          {visible.length === 0 ? (
+            <p className={styles.empty}>Nada que mostrar todavía.</p>
+          ) : (
+            <NoteGrid notes={visible} />
+          )}
+        </>
+      ) : (
+        <PaneBoard
+          onClearPane={(position) =>
+            setLayout((current) => withNoteInPane(current, position, null))
+          }
+          onPaneCount={(count) =>
+            setLayout((current) => withPaneCount(current, count))
+          }
+          panes={panes}
+        />
+      )}
+    </AppShell>
   );
 }

@@ -56,6 +56,8 @@
 
   --kp-column-width: 15rem;
   --kp-rail-width: 12rem;
+  --kp-aside-width: 15rem;
+  --kp-pane-min-width: 18rem;
 
   --kp-focus-ring: 2px solid var(--kp-color-accent);
   --kp-focus-offset: 2px;

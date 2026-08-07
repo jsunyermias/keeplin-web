@@ -1,16 +1,31 @@
-# `src/App.tsx` — the shared shell and grid mode
+# `src/App.tsx` — the composition root: state, data, and which mode is showing
 
-Self-contained companion for `src/App.tsx`. It documents **every code block of the source
-file, in source order, with its complete code embedded** — a reader with only this file
-must be able to understand and modify the module without opening anything else, so
-project-wide conventions are deliberately re-explained here (hyper-redundancy is
-intended).
+Self-contained companion for `src/App.tsx`. It documents **every code block of the source file,
+in source order, with its complete code embedded** — a reader with only this file must be able to
+understand and modify the module without opening anything else, so project-wide conventions are
+deliberately re-explained here (hyper-redundancy is intended).
 
 **How to navigate**: every block in the source carries exactly one marker comment
-`// md:<Header> > … > <Block header>` whose path is the header chain of its section here;
-grep it in either direction. Each block section covers, in this fixed order:
-**Identification**, **Code**, **What it does**, **Dependencies**, **Used by**,
-**Repeated context**.
+`// md:<Header> > … > <Block header>` whose path is the header chain of its section here; grep it
+in either direction. Each block section covers, in this fixed order: **Identification**,
+**Code**, **What it does**, **Dependencies**, **Used by**, **Repeated context**.
+
+**What this file is, in one sentence.** Under
+[ADR 0003](../docs/adr/0003-dual-mode-shell-and-pane-layout.md) the shell owns the chrome and a
+mode owns its content region; **`App.tsx` is the only thing that owns state**. Every fetch, every
+piece of state and every decision about which mode is showing is here, and every component below
+is controlled.
+
+```
+loadDaemonConfig ──> DAEMON ──┬──> listNotes ─────────> notes ─────┬──> visible ──> NoteGrid | NoteTree
+                              ├──> listNotebooks ─────> notebooks ─┘
+                              └──> openChangeStream ──> revision++ ─┘
+                                                    └──> status ──> AppShell badge
+
+readLayout(localStorage) ──> layout ──> mode ──> AppShell content slot
+                                     └──> panes ──> resolvePanes(notes) ──> PaneBoard
+                        layout changes ──> writeLayout(localStorage)
+```
 
 ---
 
@@ -28,70 +43,58 @@ import type { ReactElement } from "react";
 import { loadDaemonConfig } from "./api/config";
 import type { ChangeStreamStatus } from "./api/events";
 import { openChangeStream } from "./api/events";
+import { listNotebooks } from "./api/notebooks";
 import { createNote, listNotes } from "./api/notes";
-import type { Note } from "./api/types";
+import type { Note, Notebook, Uuid } from "./api/types";
+import type { LayoutStorage } from "./layout/layout";
+import {
+  nextPaneIndex,
+  readLayout,
+  resolvePanes,
+  withNoteInPane,
+  withPaneCount,
+  writeLayout,
+} from "./layout/layout";
 import styles from "./App.module.css";
+import { AppShell, VIEWS } from "./components/AppShell";
 import { Composer } from "./components/Composer";
 import { NoteGrid } from "./components/NoteGrid";
+import { NoteTree } from "./components/NoteTree";
+import { PaneBoard } from "./components/PaneBoard";
 ```
 
-**What it does** — `App.tsx` is the root component and, deliberately, the **only**
-component in this scaffolding. It exists to prove one end-to-end path through the layers
-this repository establishes — configuration → REST → live change feed → styled render —
-rather than to be a finished UI.
+**What it does** — brings in React's three hooks, the API surface this screen uses, the layout
+module, and every component either mode renders.
 
-**The vertical slice it demonstrates.** On mount it fetches the first page of notes over
-REST and opens the daemon's change feed. Every frame on that feed bumps a revision
-counter, which re-runs the fetch. Connection status is rendered as a badge.
+**The import list is the architecture diagram.** Nothing below `App` imports from `./api/`, and
+nothing below it imports from `./layout/` except for the `MAX_PANES` constant and the `ViewMode`
+type. Data access and persistence are concentrated here on purpose: a component that fetched its
+own data would be untestable without a network and would make the change-feed invalidation below
+incomplete.
 
-```
-loadDaemonConfig ──> DAEMON ──┬──> listNotes ────────> notes state ──> <ul>
-                              └──> openChangeStream ──> revision++ ──┘
-                                                   └──> status state ──> badge
-```
-
-**Why refetch instead of applying the frame.** The daemon's change feed is lossy by
-design: it drops events for a receiver that falls behind (sending `{"type":"resync"}`
-instead) and replays nothing that happened while the socket was down. A component that
-applied frames as deltas would silently diverge from the daemon after the first drop.
-Treating every frame as a pure invalidation signal cannot diverge — the cost is a refetch
-per change, which for a single-user local daemon is the right trade. When the UI grows
-past a single list, this is the point at which a query cache with per-entity invalidation
-belongs; the invalidation semantics are already correct, only the granularity is coarse.
-
-**Why a `useEffect` and not a data library.** Adding a fetching library is a real
-architectural decision — a dependency, a cache model, a devtools surface — and it belongs
-to an ADR rather than to a scaffolding commit. Two plain effects with explicit
-`AbortController` cleanup make the actual requirements legible to whoever writes that ADR.
+Both modes' components are imported unconditionally, so both are in the bundle whichever mode the
+user is in. Code-splitting a mode is possible and is not done: the whole application is 200 kB,
+and a lazy boundary would add a loading state to a mode switch that is currently instant.
 
 **Dependencies** —
-- `useEffect`, `useState` (from `react`) — mount effects and local state; expects: cleanup
-  runs on unmount and before every re-run, which both effects rely on to avoid leaks.
-- `ReactElement` (type-only import from `react`) — the return annotation; expects: it is
-  React 19's element type, which is why `JSX.Element` (a global that React 19 no longer
-  publishes by default) is not used.
-- `loadDaemonConfig` (from `./api/config`) — resolves the endpoint, defaulting to the
-  serving origin; expects: it throws on a malformed URL, which fails the module load rather
-  than producing a silent misroute.
-- `ChangeStreamStatus` (type-only) and `openChangeStream` (value, from `./api/events`) —
-  the live feed; expects: the returned disposer stops reconnection permanently.
-- `listNotes` (from `./api/notes`) — the REST read; expects: it rejects with `DaemonError`
-  on any non-2xx and honours the `AbortSignal`.
-- `Note` (type-only import from `./api/types`) — the rendered entity.
-- `./App.module.css` — scoped class names; expects: the keys read on `styles` exist, since
-  a missing one is `undefined` at runtime rather than a compile error.
+- `react` — `useEffect`, `useMemo`, `useState`; expects: cleanup runs on unmount and before every
+  re-run, which both data effects rely on to avoid leaks.
+- `./api/config`, `./api/events`, `./api/notes`, `./api/notebooks` — the daemon surface.
+- `./layout/layout` — the persistence and pane rules; expects: every function is pure and none
+  touches the DOM.
+- `./components/*` — the shell and both modes' content.
 
-**Used by** — `src/main.tsx`, which renders it inside `StrictMode`.
+**Used by** — every block below.
 
-**Repeated context** — `verbatimModuleSyntax` is enabled, so type-only imports must be
-written `import type`; note that `ChangeStreamStatus` and `openChangeStream` come from the
-same module through two separate import statements for that reason.
+**Repeated context** — the CSS Module import is typed by `src/env.d.ts`. Types and values are
+imported in separate statements because `verbatimModuleSyntax` makes the distinction
+load-bearing.
 
 ---
 
 ## DAEMON
 
-**Identification** — module-level constant `const DAEMON`; marker `// md:DAEMON`.
+**Identification** — module-level constant `DAEMON`. Marker `// md:DAEMON`.
 
 **Code** — complete and verbatim:
 
@@ -100,92 +103,83 @@ same module through two separate import statements for that reason.
 const DAEMON = loadDaemonConfig(import.meta.env, window.location.origin);
 ```
 
-**What it does** — Resolves the daemon configuration exactly once, at module
-initialization, defaulting the base URL to the page's own origin.
+**What it does** — resolves the daemon's endpoint and credentials once, at module load.
 
-**Module scope rather than component scope is a correctness requirement, not an
-optimization.** `DAEMON` is a dependency of the change-feed effect, and a fresh object per
-render would give that effect a new identity every time, tearing down and reopening the
-WebSocket on each render. As a module constant its identity is stable for the process
-lifetime, which is what lets the feed effect declare an empty dependency array honestly.
+It is module-level rather than in state because the configuration cannot change while the page is
+open: `import.meta.env` is substituted at build time and the origin is fixed. Recomputing it per
+render would suggest otherwise.
 
-**Why `window.location.origin`.** `keeplin-daemon` sends no CORS headers, so a browser
-served from any other origin has every request to it blocked before the daemon is reached.
-Defaulting to the serving origin means the application works behind the dev proxy
-(`vite.config.ts`) and behind a production reverse proxy without configuration.
-`VITE_KEEPLIN_DAEMON_URL` overrides it where something supplies the missing headers.
+**This line is why `App.tsx` cannot be imported in a test.** `window.location.origin` is read at
+module scope, and the Vitest environment is `node`. That is the reason `describeError` and
+`matchesQuery` below are exported and still have no tests, and it is stated rather than left to be
+discovered: covering them needs a DOM environment, which is a tooling decision for the maintainer.
+Moving the constant inside `App` would make the module importable — and would also mean every
+mount re-reads configuration that cannot change. The trade is recorded, not hidden.
 
-A consequence worth stating: because `normalizeBaseUrl` throws on a malformed URL, a
-misconfigured `VITE_KEEPLIN_DAEMON_URL` throws while this module is being evaluated. The
-app fails to start with a precise message instead of rendering an empty list and failing
-every request. That is the intended behaviour for a configuration error.
+**The daemon must be same-origin.** `keeplin-daemon` sends no CORS headers, so a browser on
+another origin has every request blocked. Development goes through the Vite proxy; production
+requires the built assets and the daemon behind one origin.
 
-**Dependencies** —
-- `loadDaemonConfig` — reads and validates the environment; expects: it throws rather than
-  falling back on an invalid URL.
-- `import.meta.env` — the build-time environment; expects: the `ImportMetaEnv` shape
-  declared in `src/env.d.ts`.
-- `window.location.origin` (DOM, global) — the same-origin default; expects: an absolute
-  `http:`/`https:` origin, which `normalizeBaseUrl` then accepts. This is the one browser-
-  only dependency in the module's initialization path, which is why `loadDaemonConfig`
-  takes it as a parameter rather than reading it itself.
+**Dependencies** — `loadDaemonConfig` from `./api/config`; expects: it is the only module that
+reads `import.meta.env`.
 
-**Used by** — both effects in `App`, and the endpoint shown in the header.
+**Used by** — every call into the daemon in `App` below.
 
-**Repeated context** — configuration is build-time, not runtime: changing
-`VITE_KEEPLIN_DAEMON_URL` requires a rebuild, because Vite inlines the value as a literal.
-The origin default, by contrast, is resolved at load time and follows wherever the bundle
-is served from.
+**Repeated context** — no secret, credential or internal hostname may be introduced into a
+`VITE_` variable: everything prefixed `VITE_` is baked into the client bundle and is readable by
+anyone who loads the page.
 
 ---
 
-## VIEWS
+## fn browserStorage
 
-**Identification** — module-level constant `const VIEWS`; marker `// md:VIEWS`.
+**Identification** — exported function `browserStorage(): LayoutStorage | undefined`. Marker
+`// md:fn browserStorage`.
 
 **Code** — complete and verbatim:
 
 ```tsx
-// md:VIEWS
-const VIEWS = [
-  "Notas",
-  "Destacadas",
-  "Cuadernos",
-  "Etiquetas",
-  "Papelera",
-] as const;
+// md:fn browserStorage
+export function browserStorage(): LayoutStorage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 ```
 
-**What it does** — Names the entries of the primary drawer, in render order.
+**What it does** — hands back `localStorage` when the browser has one, and `undefined` when it
+does not.
 
-`as const` makes the array readonly and its members literal types rather than `string`, so a
-typo in a comparison is a compile error instead of a silently false branch.
+**The `try` wraps a property access, and that is not paranoia.** Reading `window.localStorage`
+*itself* throws — not `getItem`, the property — in browsers where storage is disabled by policy
+or by a privacy setting. A version without this guard would throw during the first render, before
+anything is on screen, and the application would show a blank page because a *preference* could
+not be read.
 
-**These are labels, not routes.** There is no router in this repository, so selecting an entry
-sets state and nothing else — the URL does not change and the back button does not undo it. That
-is a stated cost of ADR 0003 choosing state over routing, not an oversight, and the ADR names a
-routing decision as its expected successor.
+It lives here rather than in `layout.ts` deliberately: `layout.ts` is pure and DOM-free, which is
+what makes every rule it enforces unit-testable under the `node` environment. This function is the
+one adapter between that purity and the browser, it is three lines, and it is the seam.
 
-Only the first entry currently filters anything. The rest render and highlight but do not yet
-change what the grid shows; wiring them needs endpoints this repository does not call yet
-(`/tags`, the trash view) and a decision about what "Destacadas" means when search is also
-active. Shipping them inert and saying so is preferred to shipping four buttons that look
-identical but behave differently for reasons the user cannot see.
+`layout.ts` guards the *use* of storage separately — `readLayout` and `writeLayout` both catch
+around their calls — because a storage object that exists can still throw on quota or in private
+mode. Two guards, two different failures.
 
-**Dependencies** — none.
+**Dependencies** — `LayoutStorage` from `./layout/layout`; expects: `window.localStorage`
+satisfies it structurally, so nothing adapts.
 
-**Used by** — the drawer in `App`, both to render the entries and to seed `view` state.
+**Used by** — `App` below, on read and on every write.
 
-**Repeated context** — the shell owns the drawer; a view mode owns only its content region. That
-split is the substance of ADR 0003 and the reason this constant lives here rather than inside a
-mode.
+**Repeated context** — it is exported for symmetry with the other helpers here, not because
+anything imports it. Like them, it cannot be tested without a DOM.
 
 ---
 
 ## fn describeError
 
-**Identification** — exported function
-`export function describeError(error: unknown): string`; marker `// md:fn describeError`.
+**Identification** — exported function `describeError(error: unknown): string`. Marker
+`// md:fn describeError`.
 
 **Code** — complete and verbatim:
 
@@ -196,31 +190,28 @@ export function describeError(error: unknown): string {
 }
 ```
 
-**What it does** — Turns a caught value into a displayable string. A `catch` binding is
-`unknown` under `strict`, and JavaScript permits throwing anything, so a bare
-`error.message` neither compiles nor is safe. `Error` instances yield their message —
-which for a `DaemonError` is the daemon's own wording, more specific than any status text
-the client could synthesize — and everything else is stringified.
+**What it does** — turns anything thrown into a string that can be rendered.
 
-Exported rather than private so it can be unit-tested and reused when a second component
-needs to render a failure; it is the kind of helper that otherwise gets reimplemented
-slightly differently at each call site.
+The parameter is `unknown` because that is what a `catch` gives you, and because a rejected
+promise can carry any value at all — a string, a `DOMException`, `undefined`. `String(error)` is
+the fallback that cannot itself throw.
 
-**Dependencies** —
-- `Error` (global) — the `instanceof` test; expects: `DaemonError` extends it, which is
-  what routes daemon failures down the message branch rather than through `String()`.
+It returns the `message` alone, not the stack: this string goes on screen, and a stack trace in
+the user interface is noise for the user and a leak of build paths for everyone else.
 
-**Used by** — the fetch effect in `App`, to fill the error banner.
+**Dependencies** — none beyond the platform.
 
-**Repeated context** — `DaemonError` carries `status` and `url` beyond its message. This
-helper deliberately drops them: they belong in a log line, not in a user-facing string.
+**Used by** — both `catch` handlers in `App`. Exported so it *can* be unit-tested; it is not,
+because importing this module needs a DOM. See `DAEMON` above.
+
+**Repeated context** — `DaemonError` from `./api/http` extends `Error`, so a non-2xx response
+takes the first branch and the daemon's own message reaches the screen intact.
 
 ---
 
 ## fn matchesQuery
 
-**Identification** — exported function
-`export function matchesQuery(note: Note, query: string): boolean`; marker
+**Identification** — exported function `matchesQuery(note: Note, query: string): boolean`. Marker
 `// md:fn matchesQuery`.
 
 **Code** — complete and verbatim:
@@ -237,38 +228,37 @@ export function matchesQuery(note: Note, query: string): boolean {
 }
 ```
 
-**What it does** — Decides whether a note survives the search box. An empty or whitespace-only
-query matches everything, so clearing the box restores the full list without a separate branch.
+**What it does** — decides whether one note matches the search box, case-insensitively, over title
+and body.
 
-**This is client-side filtering over the page already in memory, and that is a real limitation.**
-The daemon exposes `/search`, and `src/api/notes.ts` already wraps it. This function searches the
-50 notes the first request returned, so a match on note 51 is invisible and the user is told
-nothing. It is deliberate for now — it makes the search box responsive with no request per
-keystroke and no debounce decision — but it is a placeholder for `/search`, not a design.
+An empty or whitespace-only query matches everything, which is what makes the search box's initial
+state show the full list rather than nothing.
 
-Case folding is `toLowerCase` on both sides, which is adequate for Spanish and English and wrong
-for locales where case folding is not one-to-one. It also does not strip accents, so `cafe` does
-not find `café`. Both are the kind of thing that a real search endpoint gets right and a
-substring test does not, which is the second argument for moving to `/search`.
+**This is a placeholder and the honest statement of its limit is: it searches the 50 notes already
+in memory.** The daemon has a `/search` endpoint and `src/api/notes.ts` already wraps it. A match
+on note 51 is invisible and the user is told nothing — no "showing 50 of N", no hint that the
+result set is bounded. That is the worst property of the current behaviour and the reason to
+replace it, not the case-folding.
 
-Exported so the predicate can be unit-tested without rendering.
+`toLowerCase` is not locale-aware and does not fold accents, so `cafe` does not match `café`. For
+a Spanish-language notes application that is a real limitation; fixing it properly means
+`Intl.Collator` or normalization, and it is not worth building on top of a filter that is going to
+be replaced by the daemon's search.
 
-**Dependencies** —
-- `../api/types` via `Note` — expects: `title` and `body` are always strings, possibly empty,
-  never `null`. A serialized `Option<String>` on either would throw here.
+**Dependencies** — `Note` from `./api/types`; expects: `title` and `body` are always strings,
+possibly empty, never `null`.
 
-**Used by** — the `useMemo` in `App` that produces the visible list.
+**Used by** — `App`'s `visible` memo, which feeds both the grid **and** the tree.
 
-**Repeated context** — nothing mechanical connects `src/api/types.ts` to `keeplin-core`, so a
-field renamed upstream compiles cleanly here and fails at runtime. This function touching two
-fields directly makes it one of the places that would break first.
+**Repeated context** — the same filtered list goes to both, so typing in the top bar narrows the
+secondary drawer as well as the content region. That is what a search sitting above both should
+do.
 
 ---
 
 ## fn App
 
-**Identification** — exported component `export function App(): ReactElement`; marker
-`// md:fn App`.
+**Identification** — exported component `App(): ReactElement`. Marker `// md:fn App`.
 
 **Code** — complete and verbatim:
 
@@ -276,17 +266,23 @@ fields directly makes it one of the places that would break first.
 // md:fn App
 export function App(): ReactElement {
   const [notes, setNotes] = useState<Note[]>([]);
+  const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [status, setStatus] = useState<ChangeStreamStatus>("connecting");
   const [error, setError] = useState<string | undefined>(undefined);
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<string>(VIEWS[0]);
+  const [layout, setLayout] = useState(() => readLayout(browserStorage()));
 
   useEffect(() => {
     const controller = new AbortController();
-    listNotes(DAEMON, { page_size: 50 }, controller.signal)
-      .then((page) => {
+    Promise.all([
+      listNotes(DAEMON, { page_size: 50 }, controller.signal),
+      listNotebooks(DAEMON, {}, controller.signal),
+    ])
+      .then(([page, shelf]) => {
         setNotes(page.items);
+        setNotebooks(shelf.items);
         setError(undefined);
       })
       .catch((cause: unknown) => {
@@ -308,189 +304,203 @@ export function App(): ReactElement {
     });
   }, []);
 
+  useEffect(() => {
+    writeLayout(browserStorage(), layout);
+  }, [layout]);
+
   const visible = useMemo(
     () => notes.filter((note) => matchesQuery(note, query)),
     [notes, query],
   );
+  const panes = useMemo(() => resolvePanes(layout, notes), [layout, notes]);
+  const occupied = layout.panes.filter((id): id is Uuid => id !== null);
 
   return (
-    <div className={styles.shell}>
-      <header className={styles.topbar}>
-        <span className={styles.brand}>Keeplin</span>
-        <input
-          aria-label="Buscar"
-          className={styles.search}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar en las notas"
-          type="search"
-          value={query}
-        />
-        <span className={styles.status} data-status={status}>
-          {status}
-        </span>
-      </header>
-      <nav aria-label="Vistas" className={styles.rail}>
-        {VIEWS.map((name) => (
-          <button
-            aria-current={name === view || undefined}
-            className={styles.railItem}
-            key={name}
-            onClick={() => setView(name)}
-            type="button"
-          >
-            {name}
-          </button>
-        ))}
-      </nav>
-      <main className={styles.main}>
-        <div className={styles.composer}>
-          <Composer
-            onCreate={(draft) => {
-              createNote(DAEMON, draft)
-                .then(() => setRevision((current) => current + 1))
-                .catch((cause: unknown) => setError(describeError(cause)));
-            }}
+    <AppShell
+      mode={layout.mode}
+      onModeChange={(mode) => setLayout((current) => ({ ...current, mode }))}
+      onQueryChange={setQuery}
+      onViewChange={setView}
+      query={query}
+      secondary={
+        layout.mode === "panes" ? (
+          <NoteTree
+            notebooks={notebooks}
+            notes={visible}
+            onOpen={(id) =>
+              setLayout((current) =>
+                withNoteInPane(current, nextPaneIndex(current), id),
+              )
+            }
+            open={occupied}
           />
-        </div>
-        {error !== undefined && <p className={styles.error}>{error}</p>}
-        {visible.length === 0 ? (
-          <p className={styles.empty}>Nada que mostrar todavía.</p>
-        ) : (
-          <NoteGrid notes={visible} />
-        )}
-      </main>
-    </div>
+        ) : undefined
+      }
+      status={status}
+      view={view}
+    >
+      {error !== undefined && <p className={styles.error}>{error}</p>}
+      {layout.mode === "grid" ? (
+        <>
+          <div className={styles.composer}>
+            <Composer
+              onCreate={(draft) => {
+                createNote(DAEMON, draft)
+                  .then(() => setRevision((current) => current + 1))
+                  .catch((cause: unknown) => setError(describeError(cause)));
+              }}
+            />
+          </div>
+          {visible.length === 0 ? (
+            <p className={styles.empty}>Nada que mostrar todavía.</p>
+          ) : (
+            <NoteGrid notes={visible} />
+          )}
+        </>
+      ) : (
+        <PaneBoard
+          onClearPane={(position) =>
+            setLayout((current) => withNoteInPane(current, position, null))
+          }
+          onPaneCount={(count) =>
+            setLayout((current) => withPaneCount(current, count))
+          }
+          panes={panes}
+        />
+      )}
+    </AppShell>
   );
 }
 ```
 
-**What it does** — Owns the shell, the application's state, and the two effects that keep it
-in step with the daemon.
+**What it does** — holds every piece of state, runs the three effects, and renders the shell with
+whichever mode's content region is active.
 
-State: `notes` (the current page), `status` (feed connection state), `error` (the last failure
-message, or `undefined`), `revision` (a monotonic counter that exists only to retrigger the
-fetch), `query` (the search box) and `view` (the selected drawer entry).
+### The layout is read once and written on every change
 
-**The fetch effect**, keyed on `[revision]`. It creates an `AbortController`, calls `listNotes`,
-and stores the page's `items`, clearing any previous error. Its cleanup aborts the controller,
-which is what prevents a resolved response from calling `setState` on an unmounted component. The
-`catch` checks `controller.signal.aborted` first and stays silent when true: an abort is the
-expected outcome of unmounting or of the next revision starting, and surfacing it as an error
-banner would flash a spurious failure on every change. Only a genuine failure reaches `setError`.
+`useState(() => readLayout(browserStorage()))` uses the **lazy initializer form**. Passing
+`readLayout(...)` directly would call it on every render and throw the result away on all but the
+first — a wasted `localStorage` read per keystroke in the search box.
 
-**The change-feed effect**, keyed on `[]` — it opens once and lives for the component's lifetime.
-`openChangeStream` returns its disposer, and returning it directly from the effect makes cleanup
-exactly right by construction. `onFrame` ignores its argument and increments `revision` through
-the functional updater form, so two frames arriving in the same tick both count; reading
-`revision` from the closure would lose one and, worse, would force `revision` into the dependency
-array and reopen the socket on every change.
+The third effect is the mirror: keyed on `layout`, it persists whatever the state now is. No
+action handler remembers to save, because none of them can forget. The cost is a write on every
+mode switch and pane change, which is a few dozen bytes.
 
-Note the asymmetry: **every** frame triggers a refetch, including a `ResyncHint`. That is correct
-here rather than lazy — a resync hint means local state is unreliable, and a full refetch is
-precisely the required response. `isResyncHint` becomes necessary only once the component applies
-frames incrementally.
+**A rejected write is silent by design.** `writeLayout` swallows quota and private-mode failures;
+`layout.test.ts` asserts that. The reasoning is in `layout.ts.md` and worth repeating: a user
+whose arrangement does not survive a reload has lost a convenience, and a user shown an error
+banner because a *preference* could not be cached has lost confidence in the application.
 
-**The visible list** is a `useMemo` over `notes` and `query`. The memo is not a performance
-reflex: without it the filtered array would be a new identity on every render, which is exactly
-the kind of prop that makes a future `memo()` on `NoteGrid` useless. It is cheap and it keeps
-that door open.
+### Why refetch instead of applying the frame
 
-**Creating a note does not optimistically insert it.** `onCreate` calls `createNote` and, on
-success, bumps `revision`; the note appears when the refetch returns it. The change feed would
-have triggered that refetch anyway, so the bump only removes the round-trip's worth of latency.
-The rule this preserves is that the list on screen is always the daemon's, never a client guess —
-which matters because the feed is lossy and a guess has no way to be corrected. A failure goes to
-the same error line as a failed fetch: the composer is never told, by design.
+The daemon's change feed is lossy by design: it drops events for a receiver that falls behind
+(sending `{"type":"resync"}` instead) and replays nothing that happened while the socket was down.
+A component that applied frames as deltas would silently diverge after the first drop. Treating
+every frame as a pure **invalidation signal** cannot diverge — the cost is a refetch per change,
+which for a single-user local daemon is the right trade.
 
-### The render is the shared shell of ADR 0003
+The two lists are fetched together in one `Promise.all` sharing one `AbortController`, so a change
+frame cannot leave the tree describing a shelf the notes no longer belong to. **The cost is
+stated: either request failing loses both.** A partial render — notes with an empty tree — was
+judged worse than one error line, because an empty secondary drawer looks like "you have no
+notebooks" rather than "the shelf could not be loaded".
 
-Three fixed regions and one content slot:
+`if (!controller.signal.aborted)` guards the error path so an aborted request — Strict Mode's
+double-invocation, or a change frame arriving mid-flight — does not paint an `AbortError` on
+screen.
 
-- **The top bar** — brand, search box, and a status badge carrying `data-status` so
-  `App.module.css` styles the three connection states through attribute selectors rather than
-  conditional class names in the component.
-- **The primary drawer** — one button per `VIEWS` entry, marked with `aria-current` when
-  selected. `aria-current` is the state, and CSS reads it directly; there is no parallel
-  `isActive` class that could disagree with what a screen reader is told.
-- **The content region** — the composer, the error line when present, and either the empty
-  message or `NoteGrid`.
+### Why a `useEffect` and not a data library
 
-The drawer is a `<nav aria-label="Vistas">` and the content a `<main>`, so the regions are
-navigable landmarks rather than anonymous boxes.
+Adding a fetching library is a real architectural decision — a dependency, a cache model, a
+devtools surface — and belongs to an ADR rather than to a feature commit. Three plain effects with
+explicit cleanup make the actual requirements legible to whoever writes that ADR. This is the
+point at which a query cache with per-entity invalidation would belong: the invalidation semantics
+are already correct, only the granularity is coarse.
 
-**What is deliberately absent.** There is no mode switch, no second drawer and no panes: those
-are what ADR 0003 proposes and the maintainer has not yet accepted. What is here is the shared
-base plus grid mode, built so the decision can be reviewed against working code rather than in
-the abstract — the same route ADR 0001 took.
+### Every state update is a functional update
 
-Below 40rem the drawer is hidden by a media query rather than made collapsible. That is a
-placeholder, not a small-screen design: it keeps the layout usable on a narrow window without
-inventing a navigation pattern that the panes mode may well contradict.
+`setRevision((current) => current + 1)` and every `setLayout((current) => …)` take the previous
+value rather than closing over the rendered one. In a change-feed application the handler that
+fires may have been created several renders ago, and `setLayout(withNoteInPane(layout, …))` would
+apply an edit to a stale layout — silently losing whichever change landed in between.
+
+`withNoteInPane` returns the *same object* for an out-of-range index, which lets React skip the
+re-render entirely. `layout.test.ts` asserts that identity with `toBe` for exactly this reason.
+
+### The mode decides two things, in two places
+
+`layout.mode` selects the `secondary` prop (a tree, or `undefined`) and the content region (grid,
+or board). Passing `undefined` rather than `false` or `null` matters: `AppShell` tests
+`secondary !== undefined` to decide whether the `<aside>` exists in the DOM at all, and a `false`
+would be a defined value.
+
+`occupied` narrows `(Uuid | null)[]` to `Uuid[]` with the predicate `(id): id is Uuid`. It is not
+memoized — it is a filter over at most three elements, and a `useMemo` would cost more than it
+saves.
+
+**What is deliberately absent.** No router: mode and view are state, so there are no deep links
+and the back button does not undo a mode switch. ADR 0003 names both costs and names a routing ADR
+as the expected successor, at which point `localStorage` becomes a fallback for the last-used
+arrangement rather than the source of truth.
+
+Four of the five drawer entries are inert — they highlight and filter nothing. The composer
+appears in grid mode only, so a note cannot be created from panes mode. Panes are read-only; see
+`NotePane.tsx.md` on why an editor is a decision rather than a `<textarea>`.
 
 **Dependencies** —
-- `useState`, `useEffect`, `useMemo` (React) — expects: effects run after commit and their
-  cleanups run before the next run and on unmount, twice under Strict Mode.
-- `listNotes` — expects: resolves to a page whose `items` is a `Note[]`, and rejects with
-  `DaemonError` on any non-2xx.
-- `createNote` — expects: resolves once the daemon has accepted the note; the caller refetches
-  rather than trusting the returned body.
-- `openChangeStream` — expects: returns a disposer that is safe to call twice, and reports status
-  transitions through `onStatus`.
-- `NoteGrid`, `Composer` — expect: they own their own regions and reach for nothing global.
+- every import above.
+- `AppShell` — expects: it holds no state and renders whatever it is given.
+- `NoteTree` — expects: it reports a chosen identifier and opens nothing itself.
+- `PaneBoard` — expects: its disabled controls are a courtesy, and `withPaneCount` is the
+  enforcement.
 
-**Used by** — `src/main.tsx`, which renders it into the DOM inside `StrictMode`.
+**Used by** — `src/main.tsx`, which mounts it.
 
-**Repeated context** — the change feed is lossy: frames are invalidation signals, never deltas.
-Every request is abortable and an abort is never surfaced as an error. All styling resolves
-through `--kp-*` tokens.
+**Repeated context** — all styling resolves through `--kp-*` tokens: no inline styles, no literal
+colour values.
 
 ---
 
 ## Graph context
 
-Repo-tooling metadata, not a code block (no marker in the source). This file is LAYER 2;
-CI publishes LAYER 1 as `knowledge-graph-<commit SHA>`, and `graphify update .` creates the
-same ignored `graphify-out/` layout locally. Download or generate the graph for this exact
-commit before refreshing EXTRACTED relationships; local Graphify is never required to use
-this companion.
+Repo-tooling metadata, not a code block (no marker in the source). This file is LAYER 2; CI
+publishes LAYER 1 as `knowledge-graph-<commit SHA>`, and `graphify update .` creates the same
+ignored `graphify-out/` layout locally. Download or generate the graph for this exact commit
+before refreshing EXTRACTED relationships; local Graphify is never required to use this
+companion.
 
 **Nodes/edges this file contributes** (top symbols by cross-file degree)
 
-- `App` — defined here; the shell and the root of the render tree (INFERRED)
-- `describeError` — defined here; the shared failure-formatting helper (INFERRED)
-- `matchesQuery` — defined here; the client-side search predicate (INFERRED)
+- `App` — defined here; the composition root and the only owner of state (INFERRED)
+- `matchesQuery` — defined here; the in-memory search filter (INFERRED)
+- `describeError` — defined here; the only error-to-string conversion in the UI (INFERRED)
+- `browserStorage` — defined here; the single adapter between `layout.ts` and the browser
+  (INFERRED)
 
 **Direct dependencies** (files this one's symbols reference)
 
-- `src/api/config.ts` — resolves the daemon endpoint (INFERRED)
-- `src/api/notes.ts` — reads the note list and creates notes (INFERRED)
-- `src/api/events.ts` — subscribes to the change feed (INFERRED)
-- `src/api/types.ts` — supplies the `Note` shape (INFERRED)
-- `src/components/NoteGrid.tsx` — the content region of grid mode (INFERRED)
-- `src/components/Composer.tsx` — the note-creation affordance (INFERRED)
-- `src/env.d.ts` — types `import.meta.env` and the CSS Module import (INFERRED)
+- `src/api/config.ts`, `src/api/events.ts`, `src/api/notes.ts`, `src/api/notebooks.ts` — the
+  daemon surface (INFERRED)
+- `src/layout/layout.ts` — persistence and pane rules (INFERRED)
+- `src/components/AppShell.tsx` — the chrome (INFERRED)
+- `src/components/NoteGrid.tsx`, `src/components/Composer.tsx` — grid mode (INFERRED)
+- `src/components/NoteTree.tsx`, `src/components/PaneBoard.tsx` — panes mode (INFERRED)
+- `src/env.d.ts` — types the CSS Module import (INFERRED)
 
 **Direct dependents** (files whose symbols reference this one)
 
-- `src/main.tsx` — renders `App` into the DOM (INFERRED)
+- `src/main.tsx` — mounts `App` (INFERRED)
 
-**Invariants** (the rules this file must keep true — restated here even if stated
-elsewhere)
+**Invariants** (the rules this file must keep true — restated here even if stated elsewhere)
 
-- `DAEMON` is resolved once at module scope; a per-render config would reopen the socket
-  on every render.
-- The daemon is same-origin by default, because `keeplin-daemon` sends no CORS headers.
-- Change frames are invalidation signals, never deltas to apply.
-- Every in-flight request is abortable, and an abort is never surfaced as an error.
-- The change-feed effect has an empty dependency array and returns its disposer directly.
-- All styling resolves through `App.module.css` and the `--kp-*` tokens; no inline styles
-  and no literal colour values.
-- Both effects are correct under Strict Mode double-invocation.
-- The shell owns the top bar and the primary drawer; a view mode owns only its content
-  region. Grid mode is the only mode implemented — ADR 0003 proposes the second.
-- Creating a note does not optimistically insert it. The change feed drives the refetch, so
-  the list shown is always the daemon's, never a client guess.
-- Search filters the page already in memory; it is not `/search` and does not claim to be.
+- This is the only module that holds state or calls the daemon; every component below is
+  controlled.
+- Change frames are invalidation signals, never deltas.
+- Every state update is a functional update; nothing closes over a rendered value.
+- The layout is read once, lazily, and written on every change by an effect — never by a handler.
+- `secondary` is `undefined`, never `false` or `null`, when the mode has no second drawer.
+- The daemon must be same-origin; no `VITE_` variable may carry a secret or an internal hostname.
+- All styling resolves through `--kp-*` tokens; no inline styles, no literal colours.
 
 ---
 
@@ -500,7 +510,7 @@ elsewhere)
 |---|----------------------|----------------|
 | 1 | imports (`import …`) | `// md:Overview` |
 | 2 | `DAEMON` constant | `// md:DAEMON` |
-| 3 | `VIEWS` constant | `// md:VIEWS` |
+| 3 | `browserStorage` function | `// md:fn browserStorage` |
 | 4 | `describeError` function | `// md:fn describeError` |
 | 5 | `matchesQuery` function | `// md:fn matchesQuery` |
 | 6 | `App` component | `// md:fn App` |

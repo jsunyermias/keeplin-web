@@ -41,10 +41,14 @@ has no published version yet.
   property, with a `prefers-color-scheme` dark palette.
 - `src/styles/global.css` — element resets, `color-scheme`, focus-visible rings and a
   `prefers-reduced-motion` block.
-- `src/App.tsx` — the shell: a top bar whose primary element is search, a persistent
-  navigation drawer, and a content region the view mode fills. It still carries the vertical
-  slice that proves configuration → REST → change feed → styled render, with
-  `AbortController` cleanup and refetch-on-change semantics.
+- `src/App.tsx` — the composition root and the only owner of state. Every fetch, every piece
+  of state and the choice of which mode is showing live here; every component below is
+  controlled. It still carries the vertical slice that proves configuration → REST → change
+  feed → styled render, with `AbortController` cleanup and refetch-on-change semantics.
+- `src/components/AppShell.tsx` — the chrome both modes share: a top bar whose primary
+  element is search, the mode switch, the connection badge, the persistent navigation drawer,
+  an optional secondary drawer and a content slot. It holds no state and performs no data
+  access.
 - `src/components/NoteCard.tsx` — one note as a card: optional title, optional body, and a
   metadata footer carrying the date and the starred flag.
 - `src/components/NoteGrid.tsx` — the masonry and the pinned/unpinned split. The masonry is
@@ -56,10 +60,23 @@ has no published version yet.
   composer, the pinned split, search-first, the drawer. Rejected: elevation, tonal fills,
   ripple, the sans body face, 8px radii. A card is separated from the page by a border,
   never by a shadow.
-- Grid mode only. [ADR 0003](docs/adr/0003-dual-mode-shell-and-pane-layout.md) decides the
-  second mode — the panes layout — and is accepted, but this change predates the decision:
-  the mode switch, the secondary drawer, the panes and the persisted arrangement are absent
-  and are the next piece of work, not part of this one.
+- **Panes mode**, the second view mode [ADR 0003](docs/adr/0003-dual-mode-shell-and-pane-layout.md)
+  decides, on the same base as grid mode.
+  - `src/layout/layout.ts` — the view mode, the pane arrangement, and its persistence. Pure and
+    DOM-free: the whole module is unit-tested under the `node` environment.
+  - `src/components/NoteTree.tsx` — the secondary drawer's notebook and note tree. A note whose
+    notebook is not in the shelf lands in a "Sin cuaderno" group rather than vanishing.
+  - `src/components/PaneBoard.tsx` — the content region: one to three horizontal panes and the
+    controls that add and remove them.
+  - `src/components/NotePane.tsx` — one pane, holding one note or nothing.
+- The arrangement — mode, pane count and the note in each pane — persists in `localStorage`
+  under one versioned key, `keeplin.layout.v1`. **It is read as untrusted input:** an unknown
+  mode, a pane count outside 1–3 or a malformed payload resets to the default; a pane naming a
+  note that no longer resolves renders empty rather than failing.
+- Panes are **read-only**, and each pane says so. ADR 0003 decides the layout, not how a note
+  is edited: the change feed refetches on every frame, so an in-flight edit can be overwritten,
+  and the daemon models `vv` and `last_writer` because concurrent writes are expected. Debounce,
+  conflict handling and unsaved-state semantics are a decision, not a `<textarea>`.
 
 **Frontend tests**
 
@@ -70,7 +87,15 @@ has no published version yet.
   the happy path. No locale-dependent string is asserted literally.
 - `src/components/NoteGrid.test.ts` — 3 cases over `partitionByPin`: within-group order from
   an interleaved input, conservation of every note across the two groups, and the empty page.
-- All 12 assert pure functions only. There is no DOM environment in this repository, so no
+- `src/components/NoteTree.test.ts` — 3 cases over `groupByNotebook`: notebook and note order
+  from a fixture where the two orders disagree, an empty notebook surviving, and the
+  conservation invariant that a note whose notebook is absent is never lost.
+- `src/layout/layout.test.ts` — 12 cases over the whole layout module. Every case ADR 0003's
+  verification plan names exists here by name: an unknown mode, a pane count of 0 and of 4, a
+  malformed payload, an absent key, and a pane naming a note that no longer exists. It also
+  pins `STORAGE_KEY`'s literal value, so a rename — which is a data loss for every existing
+  user — cannot pass silently.
+- All 27 assert pure functions only. There is no DOM environment in this repository, so no
   component is rendered in a test and none of these files claims otherwise; the rendering is
   checked by looking at it. Adding `jsdom` or `happy-dom` and a component-testing library is
   a tooling decision left to the maintainer.
@@ -177,9 +202,9 @@ has no published version yet.
   region and whether a secondary drawer exists, panes holding one note each and arranged
   horizontally with a hard bound of three, the arrangement in `localStorage` under one
   versioned key and validated on read, and the secondary drawer holding the notebook and
-  note tree. Acceptance authorizes all of that; **none of it is implemented yet.** What is
-  here is grid mode on the shared shell. Do not read "ADR 0003 is accepted" as "the second
-  mode exists".
+  note tree. All of it is now implemented, in the pull request after the accepting one. What
+  it does **not** decide is how a note is edited: the panes are read-only, and an editor is a
+  separate decision.
 - **The daemon must be same-origin.** `keeplin-daemon` sends no CORS headers, so a browser
   on another origin has every request to it blocked. Development goes through the Vite
   proxy; production requires the built assets and the daemon behind one origin. Verified in
@@ -202,11 +227,14 @@ has no published version yet.
 ### Not yet present
 
 Routing, a note editor, ESLint, a DOM test environment and the component tests it would
-allow, a data-fetching/caching layer, endpoints beyond notes and notebooks, a production
-reverse-proxy recipe, and any client-side persistence. Each is a decision rather than a
-default, and several need an ADR first.
+allow, a data-fetching/caching layer, endpoints beyond notes and notebooks, and a production
+reverse-proxy recipe. Each is a decision rather than a default, and several need an ADR
+first. Client-side persistence is no longer on this list: the pane arrangement uses
+`localStorage`, which ADR 0003 decides.
 
-Two behaviours are present but placeholders, and are named here rather than left to be
+Four behaviours are present but placeholders, and are named here rather than left to be
 discovered: search filters the 50 notes already in memory instead of calling the daemon's
-`/search`, so a match on note 51 is invisible and the user is told nothing; and four of the
-five drawer entries render and highlight without filtering anything.
+`/search`, so a match on note 51 is invisible and the user is told nothing; four of the five
+drawer entries render and highlight without filtering anything; the note tree re-expands
+every group on reload, because its collapse state is not persisted; and a note can only be
+created from grid mode, because the composer lives there.
