@@ -413,6 +413,11 @@
         },
         {
           "origin": "INFERRED",
+          "path": "src/search/search.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
           "path": "src/components/AppShell.tsx",
           "required": false
         },
@@ -460,6 +465,21 @@
           {
             "basis": "authored-invariant",
             "origin": "INFERRED",
+            "value": "Search asks the daemon; the in-memory filter is the 503 fallback and is labelled as degraded."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A bounded result set is always described; the notice is never suppressed."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Panes resolve against the listing, never against search results, so searching cannot empty one."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
             "value": "Every state update is a functional update; nothing closes over a rendered value."
           },
           {
@@ -491,6 +511,11 @@
             "basis": "dependency-expectation",
             "origin": "INFERRED",
             "value": "every function is pure and none touches the DOM."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "`isSearchUnavailable` never throws on a non-`Error` value, and `describeOutcome` returns `undefined` only when the screen is complete."
           }
         ]
       },
@@ -501,7 +526,6 @@
           "DAEMON",
           "fn browserStorage",
           "fn describeError",
-          "fn matchesQuery",
           "fn App"
         ]
       },
@@ -3292,6 +3316,227 @@
       "source": {
         "origin": "EXTRACTED",
         "value": "src/main.tsx"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npm test"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/search/search.test.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/search/search.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/http.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [],
+      "high_risk_dependents": [],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "User-facing strings are asserted verbatim; changing a promise means changing a test."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The fallback warning is asserted as unconditional, over every count and both truncation values."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The 503 boundary is pinned in both directions, and on status rather than on message text."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The accent gap is asserted as a limitation, so closing it must be deliberate."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Fixtures are complete records, never a cast or a `Partial`."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Tests are top-level `test(...)` calls; no `describe` container."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "The file runs under the `node` Vitest environment; nothing here may touch the DOM."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "fn note",
+          "fn outcome",
+          "fn normalize_query_trims_but_never_folds",
+          "fn matches_query_is_case_insensitive_over_title_and_body",
+          "fn matches_query_treats_a_blank_query_as_matching_everything",
+          "fn matches_query_does_not_fold_accents",
+          "fn filter_in_memory_preserves_the_daemon_order",
+          "fn is_search_unavailable_matches_only_the_daemon_503",
+          "fn describe_outcome_says_nothing_only_when_the_listing_is_complete",
+          "fn describe_outcome_counts_daemon_results_and_admits_the_bound",
+          "fn describe_outcome_never_hides_a_degraded_fallback"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/search/search.test.ts` — unit tests for the search rules and their wording"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/search/search.test.ts"
+      },
+      "tests": {
+        "origin": "INFERRED",
+        "value": [
+          "npx vitest run src/search/search.test.ts"
+        ]
+      }
+    },
+    {
+      "companion": {
+        "origin": "EXTRACTED",
+        "value": "src/search/search.ts.md"
+      },
+      "cross_repo_contracts": {
+        "origin": "INFERRED",
+        "value": []
+      },
+      "direct_dependencies": [
+        {
+          "origin": "INFERRED",
+          "path": "src/api/http.ts",
+          "required": false
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/api/types.ts",
+          "required": false
+        }
+      ],
+      "direct_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        },
+        {
+          "origin": "INFERRED",
+          "path": "src/search/search.test.ts"
+        }
+      ],
+      "high_risk_dependents": [
+        {
+          "origin": "INFERRED",
+          "path": "src/App.tsx"
+        }
+      ],
+      "invariants": {
+        "origin": "INFERRED",
+        "value": [
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A bounded result set is always described; silence means the screen is complete."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "A degraded fallback is never presented as a search."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "503 from `/search` is a supported daemon state, not an error to surface."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "Every other failure surfaces; the status decides, never the message string."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "`truncated` is supplied by the caller, never inferred here."
+          },
+          {
+            "basis": "authored-invariant",
+            "origin": "INFERRED",
+            "value": "This module performs no I/O and touches no DOM."
+          },
+          {
+            "basis": "dependency-expectation",
+            "origin": "INFERRED",
+            "value": "it carries a numeric `status` and is a real class."
+          }
+        ]
+      },
+      "markers": {
+        "origin": "EXTRACTED",
+        "value": [
+          "Overview",
+          "SEARCH_LIMIT",
+          "DEBOUNCE_MS",
+          "SearchSource",
+          "SearchOutcome",
+          "fn normalizeQuery",
+          "fn matchesQuery",
+          "fn filterInMemory",
+          "fn isSearchUnavailable",
+          "fn describeOutcome"
+        ]
+      },
+      "purpose": {
+        "origin": "EXTRACTED",
+        "value": "`src/search/search.ts` — searching the daemon, and admitting what is not shown"
+      },
+      "risk": {
+        "basis": [
+          "no elevated-risk term matched"
+        ],
+        "origin": "INFERRED",
+        "value": "normal"
+      },
+      "source": {
+        "origin": "EXTRACTED",
+        "value": "src/search/search.ts"
       },
       "tests": {
         "origin": "INFERRED",

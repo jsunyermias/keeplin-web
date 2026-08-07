@@ -17,15 +17,26 @@ piece of state and every decision about which mode is showing is here, and every
 is controlled.
 
 ```
-loadDaemonConfig ──> DAEMON ──┬──> listNotes ─────────> notes ─────┬──> visible ──> NoteGrid | NoteTree
-                              ├──> listNotebooks ─────> notebooks ─┘
-                              └──> openChangeStream ──> revision++ ─┘
+loadDaemonConfig ──> DAEMON ──┬──> listNotes ─────────> notes ──┬──> resolvePanes ──> PaneBoard
+                              ├──> listNotebooks ─────> notebooks   └──> (503 fallback filter)
+                              ├──> searchNotes ───────────┐
+                              └──> openChangeStream ──> revision++ ─> refetch
                                                     └──> status ──> AppShell badge
 
+query ──(trim)──> needle ──(debounce 250 ms, abortable)──> searchNotes ──┐
+                        └──(empty)── notes ──────────────────────────────┤
+                                                                         v
+                                                                     outcome ──┬──> notes ──> NoteGrid | NoteTree
+                                                                               └──> describeOutcome ──> notice line
+
 readLayout(localStorage) ──> layout ──> mode ──> AppShell content slot
-                                     └──> panes ──> resolvePanes(notes) ──> PaneBoard
                         layout changes ──> writeLayout(localStorage)
 ```
+
+**Two lists, and they are not the same list.** `notes` is the listing, and it is what panes
+resolve against — so typing in the search box narrows the grid and the tree but never empties a
+pane. `outcome.notes` is what is on screen. Conflating them would make search destroy the
+arrangement, which is the bug this separation exists to prevent.
 
 ---
 
@@ -44,7 +55,7 @@ import { loadDaemonConfig } from "./api/config";
 import type { ChangeStreamStatus } from "./api/events";
 import { openChangeStream } from "./api/events";
 import { listNotebooks } from "./api/notebooks";
-import { createNote, listNotes } from "./api/notes";
+import { createNote, listNotes, searchNotes } from "./api/notes";
 import type { Note, Notebook, Uuid } from "./api/types";
 import type { LayoutStorage } from "./layout/layout";
 import {
@@ -55,6 +66,15 @@ import {
   withPaneCount,
   writeLayout,
 } from "./layout/layout";
+import type { SearchOutcome } from "./search/search";
+import {
+  DEBOUNCE_MS,
+  SEARCH_LIMIT,
+  describeOutcome,
+  filterInMemory,
+  isSearchUnavailable,
+  normalizeQuery,
+} from "./search/search";
 import styles from "./App.module.css";
 import { AppShell, VIEWS } from "./components/AppShell";
 import { Composer } from "./components/Composer";
@@ -63,14 +83,18 @@ import { NoteTree } from "./components/NoteTree";
 import { PaneBoard } from "./components/PaneBoard";
 ```
 
-**What it does** — brings in React's three hooks, the API surface this screen uses, the layout
-module, and every component either mode renders.
+**What it does** — brings in React's three hooks, the API surface this screen uses, the layout and
+search modules, and every component either mode renders.
 
 **The import list is the architecture diagram.** Nothing below `App` imports from `./api/`, and
-nothing below it imports from `./layout/` except for the `MAX_PANES` constant and the `ViewMode`
-type. Data access and persistence are concentrated here on purpose: a component that fetched its
-own data would be untestable without a network and would make the change-feed invalidation below
-incomplete.
+nothing below it imports from `./layout/` or `./search/` except for constants and types. Data
+access is concentrated here on purpose: a component that fetched its own data would be untestable
+without a network and would make the change-feed invalidation below incomplete.
+
+`./search/search` supplies the rules and **not the request** — `searchNotes` comes from
+`./api/notes` and the call happens in the effect below. That split is why every search rule is
+unit-tested with no network, and why `describeOutcome`'s sentences are asserted verbatim in
+`search.test.ts` rather than being buried in this file where nothing could reach them.
 
 Both modes' components are imported unconditionally, so both are in the bundle whichever mode the
 user is in. Code-splitting a mode is possible and is not done: the whole application is 200 kB,
@@ -82,6 +106,8 @@ and a lazy boundary would add a loading state to a mode switch that is currently
 - `./api/config`, `./api/events`, `./api/notes`, `./api/notebooks` — the daemon surface.
 - `./layout/layout` — the persistence and pane rules; expects: every function is pure and none
   touches the DOM.
+- `./search/search` — the search rules; expects: `isSearchUnavailable` never throws on a
+  non-`Error` value, and `describeOutcome` returns `undefined` only when the screen is complete.
 - `./components/*` — the shell and both modes' content.
 
 **Used by** — every block below.
@@ -111,10 +137,15 @@ render would suggest otherwise.
 
 **This line is why `App.tsx` cannot be imported in a test.** `window.location.origin` is read at
 module scope, and the Vitest environment is `node`. That is the reason `describeError` and
-`matchesQuery` below are exported and still have no tests, and it is stated rather than left to be
+`browserStorage` are exported and still have no tests, and it is stated rather than left to be
 discovered: covering them needs a DOM environment, which is a tooling decision for the maintainer.
 Moving the constant inside `App` would make the module importable — and would also mean every
 mount re-reads configuration that cannot change. The trade is recorded, not hidden.
+
+**`matchesQuery` used to be in this file and is now in `src/search/search.ts`,** for exactly this
+reason: it was exported "so it could be tested" and never could be. In a module that reads no
+globals it is covered, along with the rest of the search rules. Anything here that turns out to be
+worth testing should leave the same way.
 
 **The daemon must be same-origin.** `keeplin-daemon` sends no CORS headers, so a browser on
 another origin has every request blocked. Development goes through the Vite proxy; production
@@ -209,53 +240,6 @@ takes the first branch and the daemon's own message reaches the screen intact.
 
 ---
 
-## fn matchesQuery
-
-**Identification** — exported function `matchesQuery(note: Note, query: string): boolean`. Marker
-`// md:fn matchesQuery`.
-
-**Code** — complete and verbatim:
-
-```tsx
-// md:fn matchesQuery
-export function matchesQuery(note: Note, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  return (
-    needle === "" ||
-    note.title.toLowerCase().includes(needle) ||
-    note.body.toLowerCase().includes(needle)
-  );
-}
-```
-
-**What it does** — decides whether one note matches the search box, case-insensitively, over title
-and body.
-
-An empty or whitespace-only query matches everything, which is what makes the search box's initial
-state show the full list rather than nothing.
-
-**This is a placeholder and the honest statement of its limit is: it searches the 50 notes already
-in memory.** The daemon has a `/search` endpoint and `src/api/notes.ts` already wraps it. A match
-on note 51 is invisible and the user is told nothing — no "showing 50 of N", no hint that the
-result set is bounded. That is the worst property of the current behaviour and the reason to
-replace it, not the case-folding.
-
-`toLowerCase` is not locale-aware and does not fold accents, so `cafe` does not match `café`. For
-a Spanish-language notes application that is a real limitation; fixing it properly means
-`Intl.Collator` or normalization, and it is not worth building on top of a filter that is going to
-be replaced by the daemon's search.
-
-**Dependencies** — `Note` from `./api/types`; expects: `title` and `body` are always strings,
-possibly empty, never `null`.
-
-**Used by** — `App`'s `visible` memo, which feeds both the grid **and** the tree.
-
-**Repeated context** — the same filtered list goes to both, so typing in the top bar narrows the
-secondary drawer as well as the content region. That is what a search sitting above both should
-do.
-
----
-
 ## fn App
 
 **Identification** — exported component `App(): ReactElement`. Marker `// md:fn App`.
@@ -266,11 +250,17 @@ do.
 // md:fn App
 export function App(): ReactElement {
   const [notes, setNotes] = useState<Note[]>([]);
+  const [more, setMore] = useState(false);
   const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [status, setStatus] = useState<ChangeStreamStatus>("connecting");
   const [error, setError] = useState<string | undefined>(undefined);
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState("");
+  const [outcome, setOutcome] = useState<SearchOutcome>({
+    source: "listing",
+    notes: [],
+    truncated: false,
+  });
   const [view, setView] = useState<string>(VIEWS[0]);
   const [layout, setLayout] = useState(() => readLayout(browserStorage()));
 
@@ -282,6 +272,7 @@ export function App(): ReactElement {
     ])
       .then(([page, shelf]) => {
         setNotes(page.items);
+        setMore(page.next_page_token !== undefined);
         setNotebooks(shelf.items);
         setError(undefined);
       })
@@ -308,10 +299,45 @@ export function App(): ReactElement {
     writeLayout(browserStorage(), layout);
   }, [layout]);
 
-  const visible = useMemo(
-    () => notes.filter((note) => matchesQuery(note, query)),
-    [notes, query],
-  );
+  useEffect(() => {
+    const needle = normalizeQuery(query);
+    if (needle === "") {
+      setOutcome({ source: "listing", notes, truncated: more });
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      searchNotes(DAEMON, { q: needle, limit: SEARCH_LIMIT }, controller.signal)
+        .then((found) => {
+          setOutcome({
+            source: "daemon",
+            notes: found,
+            truncated: found.length >= SEARCH_LIMIT,
+          });
+        })
+        .catch((cause: unknown) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          if (isSearchUnavailable(cause)) {
+            setOutcome({
+              source: "fallback",
+              notes: filterInMemory(notes, needle),
+              truncated: false,
+            });
+          } else {
+            setError(describeError(cause));
+          }
+        });
+    }, DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, notes, more]);
+
+  const visible = outcome.notes;
+  const notice = describeOutcome(outcome);
   const panes = useMemo(() => resolvePanes(layout, notes), [layout, notes]);
   const occupied = layout.panes.filter((id): id is Uuid => id !== null);
 
@@ -340,6 +366,11 @@ export function App(): ReactElement {
       view={view}
     >
       {error !== undefined && <p className={styles.error}>{error}</p>}
+      {notice !== undefined && (
+        <p className={styles.notice} data-source={outcome.source}>
+          {notice}
+        </p>
+      )}
       {layout.mode === "grid" ? (
         <>
           <div className={styles.composer}>
@@ -373,8 +404,53 @@ export function App(): ReactElement {
 }
 ```
 
-**What it does** — holds every piece of state, runs the three effects, and renders the shell with
+**What it does** — holds every piece of state, runs the four effects, and renders the shell with
 whichever mode's content region is active.
+
+### Searching means asking the daemon, and saying what is not shown
+
+The fourth effect is the search. It has four parts and each one is load-bearing:
+
+**An empty query never reaches the daemon.** `normalizeQuery` trims, and a blank result sets the
+outcome straight from the listing and returns before any timer or controller is created. `/search`
+with an empty `q` would return the whole index, which is not what an empty search box means.
+
+**The request is debounced *and* abortable, and neither alone is enough.** `setTimeout` collapses a
+burst of keystrokes into one request — eight keystrokes, one request, verified in a browser. The
+`AbortController` handles the rest: after a pause long enough to fire, a second query aborts the
+first. Without the abort, a slow response to `lev` could land after a fast one to `levadura` and
+win, because the last response to arrive sets the state, not the last one sent.
+
+The cleanup does both, in that order: `clearTimeout` for a request not yet sent, `abort()` for one
+already in flight. Exactly one of them ever has an effect.
+
+**A 503 degrades, it does not error.** `isSearchUnavailable` distinguishes "this daemon has no
+index" — a documented, healthy state — from every other failure. On 503 the effect falls back to
+`filterInMemory` over the notes already loaded and marks the outcome `fallback`; everything else
+goes to the error line. The aborted case returns first, so a cancelled request never paints
+anything.
+
+**`notes` is in the dependency array, so results refresh when the listing does.** A change frame
+bumps `revision`, which refetches, which re-runs the search — so a note edited elsewhere updates
+in the results rather than going stale. The cost is a fresh debounce on every change frame, which
+is accepted.
+
+### Two lists, and the difference matters
+
+`notes` is the listing. `outcome.notes` is what is on screen. **Panes resolve against `notes`**, so
+typing in the search box narrows the grid and the tree but never empties a pane the user has open.
+Passing `visible` to `resolvePanes` would make searching destroy the arrangement, which is exactly
+the bug this separation prevents.
+
+The same `visible` list goes to both the grid and the tree, so search narrows the secondary drawer
+too — which is what a search sitting above both should do.
+
+`describeOutcome(outcome)` produces the notice line, and it renders **above the content in both
+modes** with `data-source` on it. The attribute is what turns the degraded case warning-coloured in
+the stylesheet, and it is also what the browser check asserts on to prove which path ran.
+
+`visible` is no longer a `useMemo`: it is a plain read of state that the effect already computed.
+Memoizing a field access would only add a dependency array to keep correct.
 
 ### The layout is read once and written on every change
 
@@ -447,12 +523,19 @@ Four of the five drawer entries are inert — they highlight and filter nothing.
 appears in grid mode only, so a note cannot be created from panes mode. Panes are read-only; see
 `NotePane.tsx.md` on why an editor is a decision rather than a `<textarea>`.
 
+**No pagination.** The listing is still one page of 50 and there is no "load more"; the difference
+from before is that when a second page exists the notice line **says so** instead of presenting
+the page as the whole corpus. Search is the way past it, which is what the message tells the user.
+That is a smaller fix than pagination and it is the honest one, not a substitute for it.
+
 **Dependencies** —
 - every import above.
 - `AppShell` — expects: it holds no state and renders whatever it is given.
 - `NoteTree` — expects: it reports a chosen identifier and opens nothing itself.
 - `PaneBoard` — expects: its disabled controls are a courtesy, and `withPaneCount` is the
   enforcement.
+- `searchNotes` — expects: it resolves to `Note[]` (not a `Page`), and rejects with a
+  `DaemonError` carrying the response status.
 
 **Used by** — `src/main.tsx`, which mounts it.
 
@@ -472,7 +555,6 @@ companion.
 **Nodes/edges this file contributes** (top symbols by cross-file degree)
 
 - `App` — defined here; the composition root and the only owner of state (INFERRED)
-- `matchesQuery` — defined here; the in-memory search filter (INFERRED)
 - `describeError` — defined here; the only error-to-string conversion in the UI (INFERRED)
 - `browserStorage` — defined here; the single adapter between `layout.ts` and the browser
   (INFERRED)
@@ -482,6 +564,7 @@ companion.
 - `src/api/config.ts`, `src/api/events.ts`, `src/api/notes.ts`, `src/api/notebooks.ts` — the
   daemon surface (INFERRED)
 - `src/layout/layout.ts` — persistence and pane rules (INFERRED)
+- `src/search/search.ts` — the search rules and the notice wording (INFERRED)
 - `src/components/AppShell.tsx` — the chrome (INFERRED)
 - `src/components/NoteGrid.tsx`, `src/components/Composer.tsx` — grid mode (INFERRED)
 - `src/components/NoteTree.tsx`, `src/components/PaneBoard.tsx` — panes mode (INFERRED)
@@ -496,6 +579,9 @@ companion.
 - This is the only module that holds state or calls the daemon; every component below is
   controlled.
 - Change frames are invalidation signals, never deltas.
+- Search asks the daemon; the in-memory filter is the 503 fallback and is labelled as degraded.
+- A bounded result set is always described; the notice is never suppressed.
+- Panes resolve against the listing, never against search results, so searching cannot empty one.
 - Every state update is a functional update; nothing closes over a rendered value.
 - The layout is read once, lazily, and written on every change by an effect — never by a handler.
 - `secondary` is `undefined`, never `false` or `null`, when the mode has no second drawer.
@@ -512,5 +598,4 @@ companion.
 | 2 | `DAEMON` constant | `// md:DAEMON` |
 | 3 | `browserStorage` function | `// md:fn browserStorage` |
 | 4 | `describeError` function | `// md:fn describeError` |
-| 5 | `matchesQuery` function | `// md:fn matchesQuery` |
-| 6 | `App` component | `// md:fn App` |
+| 5 | `App` component | `// md:fn App` |
